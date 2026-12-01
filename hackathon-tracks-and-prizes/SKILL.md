@@ -12,7 +12,7 @@ This is step 1 in [hackathon-organizer](../hackathon-organizer/SKILL.md). [hacka
 ## When to use
 
 - **Triggers:** 'hackathon tracks', 'hackathon themes', 'prize categories', 'sponsor bounty', 'hackathon rules', 'who owns the IP'.
-- Do not use it for the prize budget split between sponsors. That is in the deck skill.
+- Do not use it to price sponsor tiers. That is the tier design in the deck skill.
 
 ## Frame tracks as open questions
 

@@ -44,7 +44,7 @@ Five tiers cover most events. Drop a tier you cannot fill.
 | Tier | Typical ask | Main reason a sponsor buys it |
 |---|---|---|
 | Title | Largest cash amount, one slot | Name in the event title, keynote, first logo |
-| Gold | Cash, 2-3 slots | A sponsored track or bounty, a judge seat, a booth |
+| Gold | Cash, 2-3 slots | A sponsored bounty or prize, a judge seat, a booth |
 | Silver | Smaller cash | Logo, a workshop slot, recruiting access |
 | Community | No cash, or a token amount | Promotion swap with a group or a nonprofit |
 | In-kind | Product, credits, food, venue | Product in builders' hands |
@@ -74,7 +74,7 @@ Use text in every cell. Do not mark a benefit by color alone.
 Value an in-kind gift at what it would cost the event to buy. Do not use the sponsor's list price.
 
 - **Cloud and API credits:** count only the credits builders are likely to use. A large credit grant that nobody redeems is worth little.
-- **Hardware:** the retail price of the units you receive.
+- **Hardware:** the price the event would actually pay for the units, net of discounts.
 - **Food and drink:** the cost of the same order from a caterer.
 - **Venue:** the rental quote you would otherwise pay.
 
@@ -98,7 +98,7 @@ Do not put these in the deck or on the site until the sponsor confirms in writin
 - The sponsor's name or logo.
 - A prize amount from that sponsor.
 - A judge or speaker from that sponsor.
-- A named track or bounty.
+- A named bounty or prize. A sponsor never owns a track. See [hackathon-tracks-and-prizes](../hackathon-tracks-and-prizes/SKILL.md).
 
 Write the confirmed facts in the `Confirmed` tab with the date and the contact's role. Then update the site. Announcing an unconfirmed sponsor can lose the deal and the trust.
 

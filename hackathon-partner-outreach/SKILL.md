@@ -7,7 +7,7 @@ description: "Use when asking companies to sponsor or partner on a hackathon thr
 
 Send a short partner message through each company's own public form, and log every send. This is step 3 in [hackathon-organizer](../hackathon-organizer/SKILL.md). It follows the deck in [hackathon-sponsorship-deck](../hackathon-sponsorship-deck/SKILL.md).
 
-The method comes from one campaign that worked through about 180 candidate companies in late 2026. Forms beat cold email here: the company asked for the message, so no consent question comes up, and the form routes to a person who owns the reply.
+The method comes from one campaign that worked through about 180 candidate companies in late 2026. A form sends the message to the inbox the company chose for inbound contact, and it often reaches a person who owns the reply. That is a design choice, not a measured win over email. Read each site's terms, and skip a form that forbids solicitation.
 
 ## When to use
 
@@ -24,15 +24,16 @@ Read these before every round.
 - **Never solve a captcha.** This covers reCAPTCHA images, hCaptcha, a Cloudflare checkbox, and math sums. Fill the form, log `Not sent (captcha)`, and hand the URL to the owner.
 - **Never book a meeting.** If a form ends on a Calendly, SavvyCal or HubSpot booking page, stop. The lead usually went through. Log it and let the owner decide.
 - **Untick optional marketing opt-ins.** If a form forces an opt-in, log that in the notes.
-- **Log every guessed answer.** Company size, "are you a user", seat counts, budget bands: write the guess in `Fields / notes`.
+- **Give honest answers only.** For company size, "are you a user", seat counts or budget bands, use the true answer. If you do not know it, leave the field blank or hand the form to the owner. Write what you chose in `Fields / notes`.
 - **Verify on the page, not by the click.** A send counts only when the page shows a thank-you, or a screenshot shows one.
 - **Record email-only contacts.** An agent does not send email for the owner. Log the address for a human to send.
+- **Get the round approved.** The owner approves the round list and the message text before the first submit.
 
 ## The message
 
 Keep the short form. A partner reads it in five seconds and knows what to forward.
 
-> Hi, \<Host\> and \<Co-host\> are hosting a hackathon \<dates\>. Love to have you \<Company\> as partner. Down to collab?
+> Hi, \<Host\> and \<Co-host\> are hosting a hackathon \<dates\>. Love to have \<Company\> as a partner. Down to collab?
 
 Use the long form when the form has a large message box:
 
@@ -91,7 +92,7 @@ Status values. Use these words exactly, so a filter works:
 
 - `Submitted` - the page showed a thank-you.
 - `Submitted (unconfirmed)` - the form sent, but no thank-you showed. Example: the iframe vanished.
-- `Partial` - no message box, or the form needs a call booking to finish.
+- `Partial` - no message box, or the form ends on a call-booking page. Do not book. Note "booking offered, not booked".
 - `Not sent (captcha)` - handed to the owner.
 - `Not sent (<reason>)` - for example `Not sent (form broken)` or `Not sent (email only)`.
 
@@ -101,14 +102,15 @@ Write the sheet in one batch at the end of each round. Single-cell writes hit th
 
 1. Build the round: 20-40 rows, priority 1 first.
 2. Remove do-not-contact and confirmed companies.
-3. Start Chrome: `scripts/chrome.sh 9333`.
-4. Copy `scripts/profile.example.json` to `profile.json`. Fill your values. Keep it out of Git.
-5. For each row, run `scripts/go.sh "<form-url>" "<Company>"`.
-6. Read the report. Fill selects and empty required fields by hand through `agent-browser`.
-7. Untick opt-ins. Remove overlays again if the submit button is covered.
-8. Submit. Read the page or take a screenshot. Set the status.
-9. At the end of the round, write all rows to the sheet in one batch.
-10. Follow up once after 7 days on rows with no reply. Then stop.
+3. Get the owner's approval for the round list and the message text.
+4. Start Chrome: `scripts/chrome.sh 9333`.
+5. Copy `scripts/profile.example.json` to `~/.config/hackathon-outreach/profile.json`. Fill your values. Keep it outside any repo.
+6. For each row, run `scripts/go.sh "<form-url>" "<Company>"`.
+7. Read the report. Fill selects and empty required fields by hand through `agent-browser`.
+8. Untick opt-ins. Remove overlays again if the submit button is covered.
+9. Submit. Read the page or take a screenshot. Set the status.
+10. At the end of the round, write all rows to the sheet in one batch.
+11. Follow up once after 7 days on rows with no reply. Then stop.
 
 `scripts/msg.sh "<Company>"` prints the message for forms the filler missed and for email-only rows.
 
@@ -116,9 +118,9 @@ Write the sheet in one batch at the end of each round. Single-cell writes hit th
 
 Use real Chrome with `--remote-debugging-port` and a throwaway `--user-data-dir`. Drive it over CDP with `agent-browser --cdp <port>`.
 
-Headless browsers fail Cloudflare Turnstile and similar checks. A real window with a fresh profile passes most of them, and the fresh profile keeps your saved logins out of the run.
+Many forms break or hide fields in headless mode, so use a real window. The fresh profile keeps your saved logins out of the run. A real browser is not a way past bot checks. If any challenge appears, stop and log `Not sent (captcha)`.
 
-`scripts/autofill.js` fills visible text fields by label. It reads every value from `window.__PROFILE`, so the script holds no personal data. It puts the message in every text area, skips newsletter and search fields, and never ticks a box or clicks submit. Its report lists what it filled, the visible selects, and the required fields still empty.
+`scripts/autofill.js` fills visible text fields by label. It reads every value from `window.__PROFILE`, so the script holds no personal data. It puts the message in every text area, skips newsletter and search fields, and leaves size, seat and budget questions for a person. It never ticks a box or clicks submit. Its report lists what it filled, the visible selects, and the required fields still empty.
 
 `scripts/declutter.js` removes cookie, consent and chat overlays that cover the submit button. It removes the nodes. It does not click "accept".
 

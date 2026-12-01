@@ -14,9 +14,9 @@ Each trap below failed a real send at least once. The fix is the one that worked
 | Only an email field shows | A multi-step form | Submit the email, wait, then fill the next step |
 | The country or state field is missing | It appears only after another select | Pick the country first, wait, then take a new snapshot |
 | The iframe vanishes after submit, with no thank-you | The form may or may not have sent | Log `Submitted (unconfirmed)` |
-| Submit leads to a Calendly, SavvyCal or HubSpot booking page | The lead usually went through before the booking step | Do not book. Log `Submitted` with "booking offered, not booked" |
+| Submit leads to a Calendly, SavvyCal or HubSpot booking page | The lead usually went through before the booking step | Do not book. Log `Partial` with "booking offered, not booked" |
 | A checkbox, image grid or sum appears before submit | A captcha | Stop. Log `Not sent (captcha)` and hand the URL to the owner |
-| A required field asks for company size or seat count | The form is built for sales leads | Pick the smallest honest value and log the guess in `Fields / notes` |
+| A required field asks for company size or seat count | The form is built for sales leads | Give the true value. If you do not know it, hand the form to the owner. Log what you chose |
 | A marketing opt-in box is ticked by default | A form default | Untick it. If the form will not submit without it, log the forced opt-in |
 
 ## Check before you call it sent

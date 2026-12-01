@@ -124,6 +124,13 @@ Drive the owner's iPhone with [iphone-agent](iphone-agent/SKILL.md) through esp3
 |-------|---------|
 | **[hackathon-organizer](hackathon-organizer/SKILL.md)** — the entry point | Run a hackathon in a fixed order: tracks, tiers and deck, partner outreach, venue, community, mentors and judges, website, logistics, judging and wrap-up. A T-12 to T+2 week timeline, the shared tracker tabs, and the human gates. |
 | [hackathon-partner-outreach](hackathon-partner-outreach/SKILL.md) | Ask companies to partner through their own public forms. The short message, where to find event and DevRel forms, the tracker columns and status words, the rules (no captchas, no bookings, log every guess), a real-Chrome CDP filler, and a catalog of form traps. |
+| [hackathon-tracks-and-prizes](hackathon-tracks-and-prizes/SKILL.md) | Frame 3-6 tracks as open questions, add sponsor bounties without letting a sponsor own a track, and set the prize mix, eligibility, and rules and IP basics. |
+| [hackathon-sponsorship-deck](hackathon-sponsorship-deck/SKILL.md) | The deck outline, five sponsor tiers with a benefit matrix, in-kind valuation, prize versus credit sponsorship, and what to promise only after a sponsor confirms. |
+| [hackathon-venue-scouting](hackathon-venue-scouting/SKILL.md) | Capacity math for seats, power and Wi-Fi, the questions to ask, free versus paid and sponsor-hosted venues, hybrid AV, insurance and accessibility. |
+| [hackathon-community-partners](hackathon-community-partners/SKILL.md) | Get builders to sign up through meetup groups, clubs, Discord servers, newsletters and open-source projects, and run the participant marketing pushes. |
+| [hackathon-mentors-and-judges](hackathon-mentors-and-judges/SKILL.md) | Source mentors and judges, schedule shifts, and run judging with a rubric, conflict rules, calibration and score normalization. |
+| [hackathon-website](hackathon-website/SKILL.md) | The sign-up site: pages, an interest list with roles, consent and anti-spam, an organizer dashboard, and the traps of serving under a sub-path behind a reverse proxy. |
+| [hackathon-logistics](hackathon-logistics/SKILL.md) | Run of show, food, code of conduct, safety, volunteers, a day-of checklist, and the wrap-up with sponsor reports and a survey. |
 
 ### Standalone
 

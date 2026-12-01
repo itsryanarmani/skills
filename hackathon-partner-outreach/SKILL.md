@@ -80,7 +80,7 @@ Use one row per company in the `Partners` tab of `<your-sheet>`.
 | Category | Cloud, AI, devtools, hardware, food, community, grant |
 | Form URL | The exact form page |
 | Form type | Event, startup program, partnerships, sales, email only |
-| Fields / notes | Required fields, guessed answers, forced opt-ins |
+| Fields / notes | Required fields, answers chosen or left blank, forced opt-ins |
 | Why relevant | One line: which track or audience fits |
 | Verified (date) | The date you confirmed the form loads |
 | Message to paste | The exact text, with the company name filled |

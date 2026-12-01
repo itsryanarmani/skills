@@ -12,7 +12,7 @@
   // so "Email subject" gets the subject and "Tell us..." gets the message.
   const rules = [
     [/subject/i, SUBJECT],
-    [/message|comment|how can we help|details|tell us|describe|question|inquiry|enquiry|use case/i, MSG],
+    [/message|comment|how can we help|tell us|describe|question|inquiry|enquiry|use case/i, MSG],
     [/e-?mail/i, P.email],
     [/first.?name|given/i, P.firstName],
     [/last.?name|surname|family/i, P.lastName],
@@ -21,7 +21,7 @@
     [/linkedin/i, P.linkedin],
     [/website|\burl\b|domain/i, P.website],
     [/company|organi[sz]ation|employer|business name/i, P.company],
-    [/\bjob\b|\btitle\b|\brole\b|position/i, P.title],
+    [/job.?title|^title\b|\btitle$|\brole\b|position/i, P.title],
     [/\bcity\b/i, P.city],
     [/\bcountry\b/i, P.country],
   ];

@@ -1,0 +1,15 @@
+{
+  "fullName": "<Name>",
+  "firstName": "<First>",
+  "lastName": "<Last>",
+  "email": "<email>",
+  "phone": "",
+  "company": "<Org>",
+  "title": "<Title>",
+  "website": "https://<org-site>",
+  "linkedin": "",
+  "city": "<city>",
+  "country": "<country>",
+  "subject": "Partnership: <Event name> hackathon, <dates>",
+  "message": "Hi, <Host> and <Co-host> are hosting a hackathon <dates> (<Event name>: <format>, <city>, ~<N> builders). Love to have {company} as a partner, e.g. credits, prizes, or a judge. Down to collab? Not a sales inquiry - please route to events/DevRel/partnerships. - <Name>, <Title>, <Org> (<email>)"
+}

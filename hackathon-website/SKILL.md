@@ -48,7 +48,7 @@ The role field routes people. A `partner` row goes to the outreach tracker. A `v
 
 ## Consent and anti-spam
 
-- **Consent boxes start unticked, and sign-up never depends on them.** Event logistics email to a registrant (confirmation, schedule, changes) rests on the registration itself. Marketing and future-event email need the consent box. Store the box text, the time, and the page version with each record.
+- **Consent boxes start unticked, and sign-up never depends on them.** Event logistics email to a registrant (confirmation, schedule, changes) usually rests on the registration itself. Under CASL that holds only while the message stays non-commercial or fits an exemption, so the owner confirms it. Marketing and future-event email need the consent box. Store the box text, the time, and the page version with each record.
 - **CASL (Canada):** express consent is the safe default for marketing email. The request must say who asks and how to withdraw. Each marketing email names the sender, gives a mailing address, and has a working unsubscribe.
 - **GDPR (EU and UK):** state the lawful basis, collect only what you use, and honor delete requests.
 - **Double opt-in:** send a confirmation link. Count only confirmed emails.

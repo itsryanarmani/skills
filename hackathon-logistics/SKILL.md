@@ -36,7 +36,7 @@ Add a 15-minute buffer before each fixed item. Openings and demos always run lat
 
 ## Food and dietary needs
 
-- Ask for dietary needs on the sign-up form or in a pre-event email.
+- Ask for dietary needs in a separate pre-event form with its own consent. Dietary data can reveal health or religion, so delete it after the event.
 - Order for the expected turnout, not the sign-up count. Use your no-show rate.
 - Cover vegetarian, vegan, halal, kosher, gluten-free and common allergies. Label every dish.
 - Keep allergen food apart, with its own serving tools.
@@ -69,7 +69,7 @@ Add a 15-minute buffer before each fixed item. Openings and demos always run lat
 - First-aid kit and a person trained in first aid on site at all times.
 - Know the exits, the nearest hospital, and the venue's emergency contact.
 - For overnight events: a sober staff member awake all night, and a safe way home.
-- Minors: guardian forms, a separate plan, and no unsupervised contact with adults.
+- Minors: guardian forms, a separate plan, and no one-on-one unsupervised contact between a minor and an adult.
 
 ## Volunteers
 
@@ -96,7 +96,7 @@ Add a 15-minute buffer before each fixed item. Openings and demos always run lat
 Within one week:
 
 1. Announce winners on the site and on social channels. Tag partners only if they agreed.
-2. Pay cash prizes and send credits. Log each payout.
+2. Prepare prize payouts and credit codes. The owner approves each payout. Log it.
 3. Send each sponsor a report.
 4. Send the follow-up survey.
 
@@ -115,5 +115,5 @@ Survey: ask 5-8 questions. Ask for a 1-10 rating, the best part, the worst part,
 
 ## Human gates
 
-- The owner approves every purchase above the agreed limit.
+- The owner approves every purchase and every prize payout.
 - The owner sends the winner announcement and the sponsor reports.

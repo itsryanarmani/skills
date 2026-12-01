@@ -39,8 +39,8 @@ One form, short. Every extra field costs sign-ups.
 | Role | Yes | `build`, `mentor`, `partner`, `venue` |
 | Experience level | No | For team balance |
 | Track interest | No | For mentor planning |
-| Dietary and access needs | No | Ask later, closer to the event, if you prefer |
-| Consent: event email | Yes, as a box the person ticks | Unticked by default |
+| Dietary and access needs | No | Can reveal health or religion. Ask in a separate form with its own consent, closer to the event, and delete after it |
+| Consent: news and future events | No | Unticked by default. Sign-up works without it |
 | Consent: share with sponsors | No | Separate box, unticked, names the sponsors or tiers |
 | Source | Hidden | The `ref` tag from the link |
 
@@ -48,8 +48,8 @@ The role field routes people. A `partner` row goes to the outreach tracker. A `v
 
 ## Consent and anti-spam
 
-- **Consent boxes start unticked.** Store the box text, the time, and the page version with each record.
-- **CASL (Canada):** you need express consent for event marketing email. Each email names the sender, gives a mailing address, and has a working unsubscribe.
+- **Consent boxes start unticked, and sign-up never depends on them.** Event logistics email to a registrant (confirmation, schedule, changes) rests on the registration itself. Marketing and future-event email need the consent box. Store the box text, the time, and the page version with each record.
+- **CASL (Canada):** express consent is the safe default for marketing email. The request must say who asks and how to withdraw. Each marketing email names the sender, gives a mailing address, and has a working unsubscribe.
 - **GDPR (EU and UK):** state the lawful basis, collect only what you use, and honor delete requests.
 - **Double opt-in:** send a confirmation link. Count only confirmed emails.
 - **Bot check:** add a challenge such as Cloudflare Turnstile or hCaptcha to the form. Add a hidden honeypot field. Rate-limit by IP.
@@ -89,7 +89,7 @@ Check each trap on the live URL, not only on `localhost`.
 ## Verify before launch
 
 1. Sign up as each role on the live URL. Confirm the email link opens the live site.
-2. Untick both consent boxes. Confirm the form blocks a sign-up without event-email consent.
+2. Leave both consent boxes unticked. Confirm sign-up succeeds, and confirm the person is excluded from marketing and sponsor exports.
 3. Submit the form from a script with no bot token. Confirm the server rejects it.
 4. Delete a test person. Confirm every table loses the row.
 5. Load every page on a phone at 360 px wide.

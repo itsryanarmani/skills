@@ -76,7 +76,7 @@ Run this 30 minutes before judging.
 - Run a timer that teams can see. Stop at time.
 - Run tracks in parallel rooms if you have more than about 20 teams.
 - Judges score alone, in a shared form, during or right after each demo.
-- Normalize scores per judge if each judge saw different teams. Use each judge's mean as the zero point.
+- If each judge saw different teams, give every team at least two judges and overlap the judge sets. Then compare z-scores per judge. With few teams per judge, z-scores can punish a judge who drew strong teams, so read them next to the raw scores.
 - Break ties by the Impact score, then by a judges' discussion.
 - Keep the score sheet. Teams may ask for feedback.
 
@@ -89,3 +89,8 @@ For a large event, run a first round in rooms. Then send the top 1-2 per track t
 - Offer teams written feedback from the score sheet, if judges agree.
 
 See [hackathon-logistics](../hackathon-logistics/SKILL.md) for the winner announcement and sponsor reports.
+
+## Human gates
+
+- The agent drafts every ask and thank-you. The owner sends it.
+- The owner confirms the final winners before any announcement.

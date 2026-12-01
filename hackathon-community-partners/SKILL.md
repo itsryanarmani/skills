@@ -48,12 +48,12 @@ Attach a ready-made post. Give a short and a long version, one image, and the si
 
 ## Participant marketing plan
 
-Run three pushes. Each push goes out through every confirmed group, your own channels, and your sponsors.
+Run the pushes below. Each push goes out through every confirmed group, your own channels, and your sponsors.
 
 | When | Message | Goal |
 |---|---|---|
 | T-8 weeks | Interest page live: "save the date" | Build an early list |
-| T-5 weeks | Tracks and first partners announced | Main sign-up push |
+| T-5 weeks | Tracks and confirmed partners announced (from the `Confirmed` tab only) | Main sign-up push |
 | T-3 weeks | Prizes, judges, workshops | Second push, reach people who waited |
 | T-1 week | "Last spots", logistics, what to bring | Fill the gap from expected no-shows |
 | T-2 days | Reminder to everyone who signed up | Cut no-shows |
@@ -68,12 +68,13 @@ Rules:
 ## Workflow
 
 1. List 20-40 groups in the `Community` tab: group, channel, audience size, fit, offer.
-2. Send the template to the top 10 at T-8 weeks.
-3. Follow up once after 7 days.
-4. Before each push, send confirmed groups the new post and link.
-5. After the event, send each group its sign-up count and the recap.
+2. Draft the template for the top 10 at T-8 weeks. The owner sends each message.
+3. Draft one follow-up after 7 days for the owner to send.
+4. Before each push, draft the new post and link for confirmed groups. The owner sends them.
+5. After the event, draft each group's sign-up count and the recap for the owner to send.
 
 ## Human gates
 
+- The agent drafts every message. The owner sends it, from the owner's own account.
 - The owner approves any paid newsletter slot.
 - The owner approves the text of each push before it goes out.

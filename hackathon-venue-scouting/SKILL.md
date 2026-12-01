@@ -83,7 +83,7 @@ For a hybrid event, the stream is a second venue. Plan it as one.
 
 1. Write the needs: `N`, dates, overnight yes or no, hybrid yes or no.
 2. List 5-10 venues in the `Venues` tab.
-3. Send the questions. Log each answer.
+3. Draft the questions. The owner sends them. Log each answer.
 4. Visit the top two. Test Wi-Fi and power. Walk the access route.
 5. Ask for a written hold with dates, capacity and price.
 6. Hand the contract to the owner.

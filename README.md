@@ -116,6 +116,15 @@ Drive the owner's iPhone with [iphone-agent](iphone-agent/SKILL.md) through esp3
 
 `npx skills add itsryanarmani/skills/iphone-agent`
 
+### Hackathon organizing
+
+**Start at `hackathon-organizer`.** It holds the T-minus timeline and the shared tracker, and it names the skill for each step.
+
+| Skill | Answers |
+|-------|---------|
+| **[hackathon-organizer](hackathon-organizer/SKILL.md)** — the entry point | Run a hackathon in a fixed order: tracks, tiers and deck, partner outreach, venue, community, mentors and judges, website, logistics, judging and wrap-up. A T-12 to T+2 week timeline, the shared tracker tabs, and the human gates. |
+| [hackathon-partner-outreach](hackathon-partner-outreach/SKILL.md) | Ask companies to partner through their own public forms. The short message, where to find event and DevRel forms, the tracker columns and status words, the rules (no captchas, no bookings, log every guess), a real-Chrome CDP filler, and a catalog of form traps. |
+
 ### Standalone
 
 | Skill | Description |

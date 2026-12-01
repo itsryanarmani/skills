@@ -9,12 +9,12 @@ Each trap below failed a real send at least once. The fix is the one that worked
 | A Google Form listbox ignores clicks on an option | The listbox wants the keyboard | Focus it, press the arrow keys, then Enter |
 | A custom combobox shows no change after you type | It is not a native select | Click the box, then click the option in the list that opens |
 | A React select shows the value, but the form says it is empty | The framework did not see a change event | Set the value with the native value setter, then dispatch `input` and `change` |
-| A Salesforce Experience Cloud checkbox will not tick on click | The control listens for keyboard input | Focus it, then press Space |
+| A required Salesforce Experience Cloud checkbox will not tick on click | The control listens for keyboard input | Only for a required box the owner approved, such as a privacy-notice acknowledgement: focus it, then press Space. Never tick a marketing opt-in or a captcha |
 | A Marketo form in an iframe loses values after a dependent select | The form re-rendered when the select changed | Fill the select first. Then re-fill and re-check every field |
 | Only an email field shows | A multi-step form | Submit the email, wait, then fill the next step |
 | The country or state field is missing | It appears only after another select | Pick the country first, wait, then take a new snapshot |
 | The iframe vanishes after submit, with no thank-you | The form may or may not have sent | Log `Submitted (unconfirmed)` |
-| Submit leads to a Calendly, SavvyCal or HubSpot booking page | The lead usually went through before the booking step | Do not book. Log `Partial` with "booking offered, not booked" |
+| Submit leads to a Calendly, SavvyCal or HubSpot booking page | The lead may have gone through before the booking step. Not measured | Do not book. Log `Partial` with "booking offered, not booked" |
 | A checkbox, image grid or sum appears before submit | A captcha | Stop. Log `Not sent (captcha)` and hand the URL to the owner |
 | A required field asks for company size or seat count | The form is built for sales leads | Give the true value. If you do not know it, hand the form to the owner. Log what you chose |
 | A marketing opt-in box is ticked by default | A form default | Untick it. If the form will not submit without it, log the forced opt-in |

@@ -22,7 +22,7 @@ Read these before every round.
 - **Check the do-not-contact list first.** Remove every match from the round.
 - **Check the confirmed partners first.** Never cold-pitch a company that already said yes.
 - **Never solve a captcha.** This covers reCAPTCHA images, hCaptcha, a Cloudflare checkbox, and math sums. Fill the form, log `Not sent (captcha)`, and hand the URL to the owner.
-- **Never book a meeting.** If a form ends on a Calendly, SavvyCal or HubSpot booking page, stop. The lead usually went through. Log it and let the owner decide.
+- **Never book a meeting.** If a form ends on a Calendly, SavvyCal or HubSpot booking page, stop. The lead may have gone through. Log it and let the owner decide.
 - **Untick optional marketing opt-ins.** If a form forces an opt-in, log that in the notes.
 - **Give honest answers only.** For company size, "are you a user", seat counts or budget bands, use the true answer. If you do not know it, leave the field blank or hand the form to the owner. Write what you chose in `Fields / notes`.
 - **Verify on the page, not by the click.** A send counts only when the page shows a thank-you, or a screenshot shows one.
@@ -45,7 +45,7 @@ For food and drink brands, ask for product:
 
 > Hi, \<Host\> and \<Co-host\> are hosting a hackathon \<dates\> in \<city\>, ~\<N\> builders on site. Would \<Company\> like to supply product for the venue days? We credit in-kind partners on the site and on stage. Down to collab?
 
-Change only the bracketed parts per company. A rewrite per company costs time and does not raise the reply rate enough to pay for it.
+Change only the bracketed parts per company. A full rewrite per company costs time, and its effect on replies was not measured.
 
 ## Where to find the form
 
@@ -120,7 +120,7 @@ Use real Chrome with `--remote-debugging-port` and a throwaway `--user-data-dir`
 
 Many forms break or hide fields in headless mode, so use a real window. The fresh profile keeps your saved logins out of the run. A real browser is not a way past bot checks. If any challenge appears, stop and log `Not sent (captcha)`.
 
-`scripts/autofill.js` fills visible text fields by label. It reads every value from `window.__PROFILE`, so the script holds no personal data. It puts the message in every text area, skips newsletter and search fields, and leaves size, seat and budget questions for a person. It never ticks a box or clicks submit. Its report lists what it filled, the visible selects, and the required fields still empty.
+`scripts/autofill.js` fills visible text fields by label. It reads every value from `window.__PROFILE`, so the script holds no personal data. It puts the message in every text area, skips newsletter and search fields, and leaves size, seat and budget questions for a person. It never ticks a box or clicks submit. It lists pre-ticked boxes and required boxes for you to handle. Its report lists what it filled, the visible selects, and the required fields still empty.
 
 `scripts/declutter.js` removes cookie, consent and chat overlays that cover the submit button. It removes the nodes. It does not click "accept".
 
@@ -134,4 +134,4 @@ Measured in the source campaign (late 2026), across about 180 candidate rows:
 - About 20 were skipped or not sent because the only form was the wrong kind: reseller, support, or agency.
 - The rest stopped for a named reason: email only, a required account or sign-in, a required phone number, a paid venue, a closed form, a call slot, a captcha, or "file a GitHub issue".
 
-Expect roughly half of a raw candidate list to end in a real send. Reply rates were not measured at the time of writing. Measure your own in the tracker, and do not promise a reply rate to the owner.
+In that one campaign, about half of the raw candidate list ended in a real send. Treat it as one data point, not a rate. Reply rates were not measured at the time of writing. Measure your own in the tracker, and do not promise a reply rate to the owner.

@@ -16,9 +16,13 @@ c open "$URL" >/dev/null
 sleep "$WAIT"
 c get url
 CO_JSON="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$CO")"
+# Remove overlays first: a consent dialog can mark the form aria-hidden.
+c eval "$(cat "$HERE/declutter.js")" >/dev/null
+# The profile travels on the agent-browser command line, so other local
+# users can see it in the process list. Run this on a single-user machine.
 c eval "window.__PROFILE=$(cat "$PROFILE"); window.__CO=$CO_JSON; $(cat "$HERE/autofill.js")" |
   python3 -c 'import json,sys; print(json.load(sys.stdin))'
-c eval "$(cat "$HERE/declutter.js")" >/dev/null
+c eval "$(cat "$HERE/declutter.js")" >/dev/null  # again, for late overlays
 SNAP="$(mktemp)"
 trap 'rm -f "$SNAP"' EXIT  # the snapshot holds filled personal data
 c snapshot -i >"$SNAP"

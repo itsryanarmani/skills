@@ -14,4 +14,5 @@ esac
 [ -x "$BIN" ] || { echo "Chrome not found. Install it or edit BIN in $0." >&2; exit 1; }
 "$BIN" --remote-debugging-port="$PORT" --user-data-dir="$DIR" \
   --no-first-run --no-default-browser-check about:blank >/dev/null 2>&1 &
-echo "Chrome on CDP port $PORT, profile $DIR (delete it when done)"
+echo "Chrome on CDP port $PORT, profile $DIR"
+echo "It holds form data from the run. Quit Chrome, then: rm -rf '$DIR'"

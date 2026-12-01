@@ -16,11 +16,11 @@
     [/e-?mail/i, P.email],
     [/first.?name|given/i, P.firstName],
     [/last.?name|surname|family/i, P.lastName],
-    [/full.?name|your name|^name\b/i, P.fullName],
-    [/phone|mobile|\btel(ephone)?\b/i, P.phone],
     [/linkedin/i, P.linkedin],
-    [/website|\burl\b|domain/i, P.website],
+    [/website|\burl\b|\bdomain\b/i, P.website],
     [/company|organi[sz]ation|employer|business name/i, P.company],
+    [/full.?name|your name|^name\b/i, P.fullName],
+    [/phone|\bmobile\b|\btel(ephone)?\b/i, P.phone],
     [/job.?title|^title\b|\btitle$|\brole\b|position/i, P.title],
     [/\bcity\b/i, P.city],
     [/\bcountry\b/i, P.country],
@@ -41,7 +41,8 @@
   const set = (el, v) => {
     const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v);
-    for (const ev of ["input", "change", "blur"]) el.dispatchEvent(new Event(ev, { bubbles: true }));
+    // No blur: on some multi-step forms blur moves to the next step.
+    for (const ev of ["input", "change"]) el.dispatchEvent(new Event(ev, { bubbles: true }));
   };
   const visible = (el) => {
     const r = el.getBoundingClientRect();
@@ -56,22 +57,26 @@
     const lab = labelOf(el);
     if (/search|newsletter|subscribe/i.test(lab)) return; // never opt in
     if (ASK.test(lab)) { out.push(`${lab.slice(0, 40)} <- (ask the owner, left empty)`); return; }
-    // Any free-text box gets the message, whatever its label says.
-    if (el.tagName === "TEXTAREA") {
-      if (MSG) { set(el, MSG); out.push(`${lab.slice(0, 40)} <- MESSAGE`); }
-      return;
-    }
+    let hit = false;
     for (const [re, v] of rules) {
       if (re.test(lab)) {
         if (v) { set(el, v); out.push(`${lab.slice(0, 40)} <- ${v === MSG ? "MESSAGE" : v.length > 40 ? v.slice(0, 37) + "..." : v}`); }
         else out.push(`${lab.slice(0, 40)} <- (no profile value, left empty)`);
+        hit = true;
         break;
       }
     }
+    // A text area with no matching label is the message box.
+    if (!hit && el.tagName === "TEXTAREA" && MSG) { set(el, MSG); out.push(`${lab.slice(0, 40)} <- MESSAGE`); }
   });
   const sel = [...document.querySelectorAll("select")].filter((s) => s.offsetParent)
     .map((s) => `${labelOf(s).slice(0, 40)}: ${[...s.options].map((o) => o.text).slice(0, 12).join(" / ")}`);
   const req = [...document.querySelectorAll("input[required],textarea[required],select[required]")]
     .filter((e) => e.offsetParent && !e.value).map((e) => `EMPTY REQ: ${labelOf(e).slice(0, 50)}`);
-  return [...out, "--- selects:", ...sel, "---", ...req].join("\n");
+  // Boxes the page ticked by default. Untick opt-ins by hand; log forced ones.
+  const ticked = [...document.querySelectorAll("input[type=checkbox],input[type=radio]")]
+    .filter((e) => e.offsetParent && e.checked).map((e) => `PRE-TICKED: ${labelOf(e).slice(0, 50)}`);
+  const unchecked = [...document.querySelectorAll("input[type=checkbox][required],input[type=radio][required]")]
+    .filter((e) => e.offsetParent && !e.checked).map((e) => `REQUIRED BOX: ${labelOf(e).slice(0, 50)}`);
+  return [...out, "--- selects:", ...sel, "---", ...req, ...ticked, ...unchecked].join("\n");
 })()

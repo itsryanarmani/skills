@@ -55,7 +55,7 @@ Count weeks from the first event day (T). Adjust the dates, but keep the order.
 | T-2 | Volunteer roster, run of show, code of conduct contacts. | Every slot has a name |
 | T-1 | Final reminders. Judge calibration. Day-of checklist. | Checklist printed |
 | T | Run the event. | Demos judged, winners named |
-| T+1 week | Announce winners. Pay prizes. Send sponsor reports. | Every sponsor has a report |
+| T+1 week | Draft the winner announcement, prize payouts and sponsor reports. The owner approves, pays and sends. | Every sponsor has a report |
 | T+2 weeks | Survey results, retro, thank-you notes. | Retro doc written |
 
 Plan for a no-show rate. Free events often lose 30-50% of sign-ups. Measure your own rate and record it for next time.
@@ -98,5 +98,6 @@ Stop and get the owner's decision for these:
 - Accepting a sponsor tier or announcing a sponsor.
 - Publishing the website or sending a mass email.
 - Any message that commits money, prizes, or a partner's name.
+- Paying prizes, announcing winners, and sending sponsor reports.
 
 An agent prepares each of these. The owner approves and sends.

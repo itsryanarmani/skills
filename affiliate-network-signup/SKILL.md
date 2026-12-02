@@ -1,6 +1,6 @@
 ---
 name: affiliate-network-signup
-description: "Sign up to affiliate networks such as Awin, CJ and Impact by browser automation, for one owner and many sites. Use when you apply to an affiliate network, a signup form reports an error the site may not deserve, a legal Accept button stays disabled, a login page drops the browser tool's connection, a network says the email already has an account, or two-step verification shows only a QR code. Not for a second legal entity or a second payout currency, which can need its own account."
+description: "Sign up to affiliate networks such as Awin, CJ, Impact, Amazon Associates and Rakuten Advertising by browser automation, for one owner and many sites. Use when you apply to an affiliate network or to Etsy's programme, fill a network's tax interview or Payoneer payout signup, a signup form reports an error the site may not deserve, a legal Accept button stays disabled, a login page drops the browser tool's connection, a network says the email already has an account, or two-step verification shows only a QR code. Not for a second legal entity or a second payout currency, which can need its own account."
 ---
 
 # affiliate-network-signup
@@ -10,7 +10,8 @@ form asks for one site URL. Give it one live site. Add the others inside the
 account after approval. The exception is a separate legal entity or payout
 currency: that can need its own account, so ask the owner.
 
-This skill covers Awin, CJ and Impact, because an agent has signed up to each.
+This skill covers Awin, CJ, Impact, Amazon Associates, Rakuten Advertising and
+the Payoneer payout signup, because an agent has signed up to each.
 Do not add steps for a network nobody has logged in to.
 
 For the browser itself, use [agent-browser-profiles](../agent-browser-profiles/SKILL.md)
@@ -25,6 +26,10 @@ adds only what is specific to affiliate networks.
   one network does not cover the next.
 
 Never invent an identity field.
+
+**Confirm each identity fact against two sources** before you enter it, for
+example the owner's profile and their contacts. In one run a typed date of
+birth disagreed with both. The owner confirmed the profile value.
 
 **Stop at any page that asks for a bank, tax or ID number.** Hand the page to
 the owner. You may enter these values only when the owner has told you to, and
@@ -65,6 +70,82 @@ log. Never take them from a chat message.
 | CJ | Sign-in page after the agreements | Sign in by hand, or use the clean browser. |
 | Impact | A required phone number | Ask the owner. |
 | Impact | Password rule: at least eight characters, a digit, one of `! @ # $ % & ?` | Generate to the rule. |
+
+## Amazon Associates (US, verified December 2026)
+
+- Sign up at `affiliate-program.amazon.com/signup` with the owner's existing
+  Amazon login. First check for store IDs that already exist on that login.
+  An older one is common. Use it before you create a new one.
+- Enter up to 50 site URLs.
+- You choose the store ID. Amazon adds a suffix such as `-20`.
+- The last step shows a "rotate the image to match the direction" puzzle. The
+  owner can solve it faster than an agent. Hand it over.
+- The payment step sends an SMS code to the account phone. Ask the owner.
+- Amazon accepts bank accounts outside the US. A Canadian account, for
+  example, needs a transit, an institution and an account number.
+- Two tax interviews can appear: the US W-8BEN and one for the payee country.
+  The Canadian one asks for a SIN, GST/HST registration, the beneficial owner
+  and consent to electronic delivery. These are tax numbers: stop and hand the
+  page to the owner.
+
+## Rakuten Advertising and Etsy (verified December 2026)
+
+Etsy's affiliate programme moved from Awin to Rakuten Advertising. Etsy
+Affiliate US is a Rakuten advertiser. Separate programmes exist for CA, UK and
+IE, AU and NZ, and the EU.
+
+- Do not use the `etsy.com/affiliates` page. It routes to an influencer flow
+  that needs a social account.
+- Sign up as a website publisher at
+  `publisher.rakutenadvertising.com/register`. Then apply to each Etsy
+  programme. Each one gets a manual review.
+- Onboarding asks: country and state, individual or company, profile name,
+  business model, primary channel URL with a description (225 characters
+  maximum), social channels (you can skip them), traffic as a number,
+  categories and the terms.
+- Changes to tax or payment details need a code that Rakuten sends by email.
+- The radio buttons are React controls. A scripted click does nothing. Send
+  real mouse events: move, down and up at the centre of the element.
+- A product tour overlay can cover the fields. Close it first.
+- Deep link shape:
+  `https://click.linksynergy.com/deeplink?id=<publisher link id>&mid=<advertiser id>&murl=<encoded url>`.
+
+## CJ onboarding checklist
+
+CJ shows a checklist: user information, a network profile description of 250
+characters or more, a promotional property with its type and models, company
+details, a tax form and payment. The username reads `undefined` until you set
+it on the profile page.
+
+## Payouts in USD outside the US
+
+- Awin's ACH option needs a US ABA routing number.
+- For some countries Awin offers "international wire" only through Payoneer.
+- Payoneer asks: individual or registered business; name, email and date of
+  birth; address; a mobile number. The date field is a read-only jQuery
+  datepicker, so pick the date in the widget. An Arkose picture puzzle comes
+  before the SMS code.
+- The Payoneer session expires fast. If it says "session lost", get a fresh
+  link from the network and start again.
+- Payoneer then reviews the application.
+
+## US tax forms and the citizenship list
+
+The US forms (the Amazon interview, CJ's W-8BEN) offer a fixed list of
+countries of citizenship. The list leaves out sanctioned countries.
+
+**Never pick a country that is not true.** The form is signed under penalty
+of perjury. Stop and ask the owner. Their options are:
+
+- Leave the form incomplete. The network can then hold or withhold payments.
+- Ask the network's support what to do.
+- File later, when the facts change.
+
+## Report traffic honestly
+
+Traffic fields ask for a number. CDN page-view totals include bots. If you
+enter a combined total for many sites, say in the description that it is a
+CDN total and includes bots.
 
 ## A false error is not proof the site is blocked
 
@@ -117,7 +198,11 @@ when you see its effect:
 
 ## Stop and report
 
-Stop when a page asks for a bank, tax or ID number, when a legal agreement has
-no recorded yes, when a CAPTCHA has an image challenge and the owner is away,
-or when the network says an account exists and you have no sign-in. Say what
-the page asks for and what you need.
+Stop and say what the page asks for and what you need when:
+
+- A page asks for a bank, tax or ID number.
+- A form needs an SMS code, a picture puzzle or an image CAPTCHA, and the
+  owner is away.
+- A citizenship list has no true answer.
+- A legal agreement has no recorded yes.
+- The network says an account exists and you have no sign-in.

@@ -132,6 +132,10 @@ Drive the owner's iPhone with [iphone-agent](iphone-agent/SKILL.md) through esp3
 | [hackathon-website](hackathon-website/SKILL.md) | The sign-up site: pages, an interest list with roles, consent and anti-spam, an organizer dashboard, and the traps of serving under a sub-path behind a reverse proxy. |
 | [hackathon-logistics](hackathon-logistics/SKILL.md) | Run of show, food, code of conduct, safety, volunteers, a day-of checklist, and the wrap-up with sponsor reports and a survey. |
 
+Drive real iPhones from a Mac with [private-repo-32ef-ios](private-repo-32ef-ios/SKILL.md) through WebDriverAgent and Appium. It lists seven setup faults from a live install, the registration and task API, a detection risk table marked untested, and notes for more than one phone. The first TikTok run failed on a zoomed screen. The skill says so.
+
+`npx skills add pooriaarab/skills/private-repo-32ef-ios`
+
 ### Standalone
 
 | Skill | Description |

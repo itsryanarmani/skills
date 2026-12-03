@@ -19,6 +19,9 @@ For ad creatives at scale use [ad-creative-templates](../ad-creative-templates/S
 cross-post use [social-launch-post](../social-launch-post/SKILL.md). To build the event site use
 [hackathon-interest-page](../hackathon-interest-page/SKILL.md). This skill does not post anything.
 
+For a full promo set (save the date, countdown, join, cities, tracks, partner welcome posters, badges, with every
+partner on every poster) read [campaign set](references/campaign-set.md) first.
+
 ## Rules
 
 1. **Confirmed names only.** Name a host, partner or sponsor only when the owner says that

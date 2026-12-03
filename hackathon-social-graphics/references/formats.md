@@ -10,6 +10,7 @@ their partners used on X, seen in December 2026. Take the structure. Never take 
 | A person speaks or hosts | **Speaker poster** | "AMA with" or "Keynote" small, the name huge, one role line, a date and time row with icons, a cutout photo | Hack Club AMA; Hack the North keynote speakers |
 | Many sponsors | **Sponsor wall** | "Thank you sponsors" title, logos in white tiles on a grid, tiers by tile size | Hack the North, HackMIT |
 | Applications open, a deadline | **Countdown** | One number huge ("3 days left"), one line, the event art | Hack the North, Cal Hacks |
+| Weeks of promo (save the date, join, cities, tracks, partners) | **Campaign set** | See [campaign set](campaign-set.md): site art on every poster, a sponsor strip at the foot | Hack the North, nwPlus, DeltaHacks |
 
 Only the livestream poster is built into `assets/template/index.html`, with art alone or with a duotone
 photo panel (a photo theme). To add another format,

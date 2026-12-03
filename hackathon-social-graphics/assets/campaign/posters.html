@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Campaign posters</title>
+<!-- One frame per load: ?g=save|join|track|hybrid|facts|countdown&id=<track>&n=<days>&size=feed|story&theme=dark|light
+     Everything event-specific comes from campaign.json: words, palette, font, logos (partners[].file and scale),
+     the lockup mark and cursor sprite, and per-track art (tracks[].poster). Art files live in site/. Every poster carries the partner strip.
+     The page reads palette roles ink, paper and white only; every other colour is named in campaign.json. See README.md. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#2a2a2a}
+#f{position:relative;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font),system-ui,sans-serif;font-weight:700;--skew:-14deg}
+.abs{position:absolute}
+.world{position:absolute;left:0;top:0;width:100%;background-repeat:no-repeat;background-size:calc(100% + 12px) auto}
+.art{position:absolute;z-index:4;background:center/contain no-repeat}
+.bnd{position:absolute;left:0;width:100%}
+.blk{position:absolute;z-index:6;display:flex;flex-direction:column;align-items:flex-start}
+.blk.r{align-items:flex-end;text-align:right}.blk.c{align-items:center;text-align:center;transform:translateX(-50%)}
+.mark{display:flex;align-items:center;gap:.42em;font-weight:900;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.mark svg{height:1.05em;width:auto;color:var(--accent);flex:none}
+.mark b{position:relative;isolation:isolate;margin-left:.3em;padding:.16em .42em .2em;color:var(--bandText);font-weight:900}
+.mark.slab{position:relative;isolation:isolate;padding:.42em .7em .46em .6em;color:var(--slabText);--accent:var(--slabAccent)}
+.mark.slab::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--slabBg);transform:skewX(var(--skew))}
+.mark b::before,.sl::before,.tag b::before{content:'';position:absolute;inset:0;z-index:-1;transform:skewX(var(--skew))}
+.mark b::before{background:var(--band)}
+h1,.big{font-weight:900;letter-spacing:-.04em;line-height:.84;white-space:nowrap}
+h1.sl{padding:.15em .32em .18em .26em}h1.sl.desc{padding-bottom:.36em}
+.mark.slab b{color:var(--slabBandText)}.mark.slab b::before{background:var(--slabBand)}
+.figure{position:absolute;left:0;top:0;z-index:5;pointer-events:none}
+.sl{position:relative;isolation:isolate;padding:.08em .32em .14em .26em}
+.sl::before{background:var(--c)}
+.tag{display:flex;font-weight:700;line-height:1;white-space:nowrap}
+.tag b{position:relative;isolation:isolate;padding:.42em .8em .46em;color:var(--tagText)}
+.tag b::before{background:var(--tag)}
+.q{font-weight:700;letter-spacing:-.02em;line-height:1.06;text-wrap:balance}
+.facts{display:flex;flex-wrap:wrap;column-gap:.55em;row-gap:.2em;font-weight:700;line-height:1.2}
+.facts span+span::before{content:'·';margin-right:.55em}
+.facts:has(>.url){flex-direction:column;flex-wrap:nowrap;align-items:flex-start}.facts .row{display:flex;flex-wrap:wrap;column-gap:.55em;row-gap:.2em}.facts>span.url::before{content:none}.blk.r .facts{justify-content:flex-end}.blk.c .facts{justify-content:center}.blk.r .facts:has(>.url){align-items:flex-end}.blk.c .facts:has(>.url){align-items:center}
+.nd{display:inline-block;width:.36em;height:.09em;background:currentColor;vertical-align:.27em;margin:0 .05em}
+.cur{position:absolute;z-index:5;image-rendering:pixelated}
+.field{position:absolute;display:flex;align-items:stretch;z-index:6;box-shadow:0 8px 0 rgba(0,0,0,.35);border-radius:8px}
+.field span{background:var(--fieldBg);color:var(--fieldText);display:flex;align-items:center;border-radius:8px 0 0 8px;font-weight:700;letter-spacing:-.01em}
+.field b{background:var(--fieldButton);color:var(--fieldText);display:flex;align-items:center;border-radius:0 8px 8px 0;font-weight:900}
+/* the partner strip */
+.strip{position:absolute;left:0;width:100%;z-index:7;background:var(--stripBg);color:var(--stripText)}
+.rule{position:absolute;left:0;width:100%;z-index:8}
+.sp{position:absolute;z-index:9;display:flex;align-items:stretch}
+.sp .lab{font-weight:700;font-size:26px;line-height:1;color:var(--stripMuted);margin-bottom:14px;letter-spacing:.01em}
+.sp .div{width:2px;background:var(--stripRule);margin:0 28px}
+.sp .grid{display:grid;grid-template-columns:repeat(3,180px);row-gap:14px;column-gap:20px}
+.sp .host{display:grid;place-items:center start;height:106px}
+.cell{display:grid;place-items:center start}
+.plate{position:absolute;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--plateBg);color:var(--plateText);border-radius:14px;transform:rotate(var(--plateRotate,-2deg))}
+.plate .num{font-weight:900;letter-spacing:-.05em;line-height:.8}
+.plate .lab2{font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--plateLabel);line-height:1}
+.cell canvas{display:block}
+</style>
+</head>
+<body>
+<div id="f"></div>
+<script type="module">
+const report = { ok: false, problems: [] }; window.__report = report;
+const Q = new URLSearchParams(location.search), g = Q.get('g') || 'save', sizeKey = Q.get('size') || 'feed', base = Q.get('theme') || 'dark';
+/* top/bot: where copy may go. safeTop/safeBot: no text above or below these. On stories they keep text out of the top 250px
+   (profile row) and the bottom 340px (reply bar) that Instagram covers. stripTop: the strip's top edge at the right side;
+   on stories the strip's logos end by y 1580. */
+const SIZES = {
+  feed:  { w: 1080, h: 1350, side: 96, top: 72,  bot: 50,  safeTop: 32, safeBot: 30, stripTop: 1051 },
+  story: { w: 1080, h: 1920, side: 96, top: 290, bot: 340, safeTop: 260, safeBot: 340, stripTop: 1290 },
+};
+const S = SIZES[sizeKey], SL = 70; // the slant of every band and the strip: 6.5% of the width
+/* Brand: palette, themes, font, mark and cursor all come from campaign.json (brand). Palette names may stand in for hex anywhere.
+   The page itself names three roles only: ink (darkest), paper (lightest) and white (mono logos, cursor fills). */
+const D = await (await fetch('campaign.json', { cache: 'no-store' })).json(), B = D.brand, PAL = B.palette;
+/* colours: a palette name or #rgb / #rrggbb, normalised to lower-case #rrggbb; anything else stops the page */
+const col = (v) => { let c = PAL[v] ?? v; if (/^#[0-9a-f]{3}$/i.test(c)) c = '#' + [...c.slice(1)].map((x) => x + x).join('');
+  if (!/^#[0-9a-f]{6}$/i.test(c)) throw new Error(`colour "${v}" is not #rrggbb or a palette name`); return c.toLowerCase(); };
+const cols = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, typeof v === 'string' && k !== 'logo' && k !== 'tileLogo' ? col(v) : v])); // logo sets, numbers and arrays pass through
+const INK = col('ink'), PAPER = col('paper'), WHITE = PAL.white ? col('white') : '#ffffff', FONT = B.font.family;
+if (/[<>"';{}\\]/.test(FONT)) throw new Error(`font family "${FONT}" has a character a CSS font name cannot hold`);
+const q = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); // for attribute values
+/* the font: a loaded file, or an installed family that really exists (it must not measure like the monospace fallback) */
+const fontProblem = () => { if (B.font.file) return document.fonts.check(`900 40px ${FONT}`) ? null : `${FONT} did not load`;
+  const x = document.createElement('canvas').getContext('2d'), wd = (f) => { x.font = `900 40px ${f}`; return x.measureText('Hamburgefonstiv 0123').width; };
+  return wd(`${FONT}, monospace`) === wd('monospace') ? `font "${FONT}" is not installed` : null; };
+for (const t of D.tracks) t.color = col(t.color); // track colours may be palette names
+/* copy colour on a coloured field: ink or white, whichever reads better */
+const onField = (bg) => cols(B.onField[contrast(WHITE, col(bg)) > contrast(INK, col(bg)) ? 'dark' : 'light']);
+const THEMES = Object.fromEntries(Object.entries(B.themes).map(([k, v]) => [k, cols(v)]));
+const T = { ...THEMES[base] };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]).replace(/–/g, '<span class="nd" role="img" aria-label="–"></span>');
+const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lum = (hex) => { const v = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const pick = (o) => o[sizeKey] ?? o.feed;
+/* pk: a value that may be given once or per size ({ feed, story }) */
+const pk = (v) => v && typeof v === 'object' && !Array.isArray(v) && ('feed' in v || 'story' in v) ? pick(v) : v;
+const sized = (src) => String(src).replace('{size}', sizeKey);
+const loadImg = async (src) => { const im = new Image(); im.src = src; await im.decode(); return im; };
+const rnd = (s) => { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+/* The lockup mark (brand.mark: { viewBox, path }, a string path on an 8x12 grid, or null for none) and the cursor sprite
+   (brand.cursor: rows of k = ink edge, w = fill, . = clear). Both default to neutral shapes. */
+const MK = B.mark === undefined ? { viewBox: '0 0 10 10', path: 'M0 0h10v10h-10z' } : typeof B.mark === 'string' ? { viewBox: '0 0 8 12', path: B.mark } : B.mark;
+const MARK = MK ? `<svg viewBox="${q(MK.viewBox)}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${q(MK.path)}"/></svg>` : '';
+const CURSOR = B.cursor ?? ['k...........', 'kk..........', 'kwk.........', 'kwwk........', 'kwwwk.......', 'kwwwwk......', 'kwwwwwk.....', 'kwwwwwwk....', 'kwwwwwwwk...', 'kwwwwwwwwk..', 'kwwwwwkkkkk.', 'kwwkwwk.....', 'kwk.kwwk....', 'kk..kwwk....', 'k....kwwk...', '.....kwwk...', '......kk....'];
+const CW = Math.max(...CURSOR.map((r) => r.length)), CH = CURSOR.length; // sprite size in cells
+const cursor = (fill, u, x, y, flip, cls = '') => `<svg class="cur ${cls}" style="left:${x}px;top:${y}px;width:${CW * u}px;height:${CH * u}px${flip ? ';transform:scaleX(-1)' : ''}" viewBox="0 0 ${CW} ${CH}" shape-rendering="crispEdges" aria-hidden="true">${CURSOR.flatMap((r, j) => [...r].map((p, i) => p === '.' ? '' : `<rect x="${i}" y="${j}" width="1.02" height="1.02" fill="${p === 'k' ? INK : fill}"/>`)).join('')}</svg>`;
+/* A parallelogram band on the slant: top edge rises SL px left to right. */
+const band = (y, h, color, z = 1) => `<div class="bnd" style="top:${y}px;height:${h + SL}px;background:${color};z-index:${z};clip-path:polygon(0 ${SL}px,100% 0,100% ${h}px,0 ${h + SL}px)"></div>`;
+
+try {
+  const E = D.event;
+  /* font.file: a woff2 in fonts/; leave it out to use an installed family (system-ui by default) */
+  if (B.font.file) { const ff = new FontFace(FONT, `url(${B.font.file})`, { weight: '300 900' }); await ff.load().catch(() => { throw new Error(`font file ${B.font.file} did not load`); }); document.fonts.add(ff); }
+  const R0S = document.documentElement.style; R0S.setProperty('--font', FONT);
+  for (const [k, v] of Object.entries(cols(B.slab))) R0S.setProperty('--slab' + k[0].toUpperCase() + k.slice(1), v);
+  for (const [k, v] of Object.entries(cols(D.join.field))) R0S.setProperty('--field' + k[0].toUpperCase() + k.slice(1), v);
+  for (const [k, v] of Object.entries(cols(D.countdown.plate)).filter(([k]) => ['bg', 'text', 'label'].includes(k))) R0S.setProperty('--plate' + k[0].toUpperCase() + k.slice(1), v);
+  if (!S) throw new Error(`unknown size "${sizeKey}"`); if (!THEMES[base]) throw new Error(`unknown theme "${base}"`);
+  Object.assign(report, { g, size: sizeKey, theme: base, w: S.w, h: S.h });
+  const f = document.getElementById('f'); Object.assign(f.style, { width: S.w + 'px', height: S.h + 'px' });
+  const P = S.side;
+  const mark = (px, slab) => `<p class="mark t${slab ? ' slab' : ''}" style="font-size:${px}px">${MARK}<span>${esc(E.title.join(' '))}</span><b>${esc(E.band)}</b></p>`;
+  /* a facts line; event.url, when listed, always gets its own line under the rest */
+  const spans = (list) => { const rest = list.filter((l) => l !== E.url).map((l) => `<span>${esc(l)}</span>`).join(''); return list.includes(E.url) ? `<span class="row">${rest}</span><span class="url">${esc(E.url)}</span>` : rest; };
+  const facts = (px, list, mt = 0, color) => `<p class="facts t" style="font-size:${px}px;margin-top:${mt}px${color ? ';color:' + color : ''}">${spans(list)}</p>`;
+  const tag = (px, a, mb) => `<p class="tag t" style="font-size:${px}px;margin:0 0 ${mb}px -.5em"><b>${esc(a)}</b></p>`;
+  /* blk: a positioned column. gap: equal spacing between its children (checked). */
+  const blk = (x, y, inner, cls = '', bottom = false, gap = null) => `<div class="blk ${cls}"${gap != null ? ' data-even="1"' : ''} style="${cls.includes('r') ? `right:${S.w - x}px` : `left:${x}px`};${bottom ? `bottom:${S.h - y}px` : `top:${y}px`}${gap != null ? `;gap:${gap}px` : ''}">${inner}</div>`;
+  const ST = S.stripTop; // strip edge at the right; at the left it is SL lower
+  const H0 = pick({ feed: 136, story: 360 }); // header band edge at the right, on track posters
+  const SB = S.h + SL; // strip's bottom edge at the right; on stories the poster continues below it
+  window.__frame = { W: S.w, H: S.h, P, ST, SL, SB };
+  const copyBottom = ST - 34; // copy above the strip ends here (right side); the slanted left side gives more room
+
+  let html = '', art = null, world = null, crowd = null, pins = [], darkSlab = false, rgStrip = false, figure = false;
+  let PU = pick({ feed: 6, story: 7 }); // city pin cursor cell size
+  /* art: one image placed on the poster. under: copy may sit over it on slabs, so it never shrinks.
+     bottom: anchor its foot instead of its top. world: a full-bleed site capture behind everything. */
+  const A = (x, y, w, o = {}) => ({ x, y, w, src: B.art, under: false, bottom: null, ...o });
+  const W = (src, dy = 0, dxo = 0, o = {}) => ({ src, dy, dxo, zoom: 1, ...o });
+  const slabOf = () => darkSlab ? { c: INK, t: WHITE } : { c: PAPER, t: INK };
+  const LK = pick({ feed: 44, story: 44 }); // lockup height
+  const head = () => { const t0 = THEMES[base]; // the header band takes the plain theme's colours
+    return `<div class="bnd" style="top:0;height:${H0 + SL + 4}px;background:${t0.bg};z-index:7;clip-path:polygon(0 0,100% 0,100% ${H0 + 4}px,0 ${H0 + SL + 4}px)"></div>` +
+      `<div class="blk onhead" style="left:${P}px;top:${S.top}px;z-index:8;color:${t0.text};--band:${t0.band};--bandText:${t0.bandText};--accent:${t0.accent}">${mark(32)}</div>`; };
+  const stripAt = (x) => ST + SL * (1 - x / S.w);
+  if (g === 'save') {
+    /* save.lines: 1 to 3 headline lines. Bands start under the headline; a third line takes its room from the bands. */
+    const nL = D.save.lines.length; if (nL < 1 || nL > 3) throw new Error(`save.lines has ${nL} lines; use 1 to 3`);
+    const hs0 = pick({ feed: 128, story: 140 }), hs = nL > 2 ? Math.round(hs0 * 0.82) : hs0, dH = (nL * hs - 2 * hs0) * 1.14;
+    const y0 = pick({ feed: 496, story: 920 }) + dH, nT = D.tracks.length, hb = (pick({ feed: 380, story: ST - 920 }) - dH) / nT; // one band per track
+    const bl = Math.min(50, Math.floor(hb * 0.7)); // band label size
+    html += D.tracks.map((t, i) => band(y0 + i * hb, hb + 1, t.color, 2) +
+      `<p class="abs t" data-onband="1" style="z-index:6;left:${P}px;top:${y0 + i * hb + SL * (1 - P / S.w) + hb / 2 - bl / 2}px;font:900 ${bl}px/1 ${FONT};letter-spacing:-.02em;color:${contrast(INK, col(t.color)) >= contrast(WHITE, col(t.color)) ? INK : WHITE}">${esc(t.name)}</p>`).join('');
+    art = pick({ feed: A(470, y0 - 10, 580), story: A(520, y0 + 10, 480) }); // the hero art (brand.art) bursts across the bands
+    html += blk(P, S.top, mark(32));
+    html += blk(P, pick({ feed: 160, story: 380 }), tag(pick({ feed: 30, story: 34 }), D.save.tag, 0) +
+      `<h1 class="t" style="font-size:${hs}px;line-height:1.14">${D.save.lines.map(esc).join('<br>')}</h1>` +
+      (sizeKey === 'story' ? facts(34, [E.format, E.what, E.url], 0, T.muted) : ''), '', false, pick({ feed: 2, story: 30 }));
+    if (sizeKey === 'feed') html += blk(P, y0 + nT * hb + SL + 26, facts(30, [E.format, E.what, E.url], 0, T.muted));
+  } else if (g === 'join') {
+    Object.assign(T, cols(D.join.theme[base]));
+    const hs = pick({ feed: 220, story: 240 }), fy = pick({ feed: 640, story: 900 }), fh = pick({ feed: 104, story: 116 });
+    html += blk(P, S.top - 8, mark(28, true));
+    html += blk(P, pick({ feed: 170, story: 400 }), `<h1 class="t" style="font-size:${hs}px;margin-left:-.04em">${D.join.lines.map(esc).join('<br>')}</h1>`);
+    html += `<div class="field" id="form" style="left:${P}px;top:${fy}px;height:${fh}px"><span class="t" style="font-size:${pick({ feed: 36, story: 40 })}px;padding:0 30px">${esc(E.url)}</span><b class="t" style="font-size:${pick({ feed: 38, story: 42 })}px;padding:0 30px">${esc(D.join.button)}</b></div>`;
+    html += blk(P, fy + fh + pick({ feed: 36, story: 44 }), facts(pick({ feed: 34, story: 38 }), [E.dates, E.what], 0, T.text));
+    /* the hero art, large, behind the headline's right side and cut by the right edge */
+    art = pick({ feed: A(680, 90, 660), story: A(680, 270, 760) });
+    crowd = { n: pick({ feed: 52, story: 70 }), seed: D.join.crowdSeed ?? 7, area: [0, pick({ feed: 870, story: 1130 }), S.w, ST + SL - 20], toward: 'form', below: 0, colors: (D.join.crowd[base] ?? D.join.crowd).map(col) };
+  } else if (g === 'track') {
+    const i = D.tracks.findIndex((t) => t.id === Q.get('id')); if (i < 0) throw new Error(`unknown track "${Q.get('id')}"`);
+    const tr = D.tracks[i], TP = tr.poster || {}; darkSlab = base === 'dark';
+    /* tracks[].poster: world (full-bleed capture, {size} filled in) moved by dy/dx and scaled by zoom; bg behind it; copy placement; optional cut-out art */
+    world = TP.world ? W(sized(pk(TP.world)), pk(TP.dy) ?? 0, pk(TP.dx) ?? 0, { zoom: pk(TP.zoom) ?? 1 }) : null;
+    { const fo = onField(TP.bg ?? tr.color); Object.assign(T, { bg: col(TP.bg ?? tr.color), text: fo.text, muted: fo.muted }); }
+    html += head();
+    const gp = pick({ feed: 14, story: 16 }), qs = pick({ feed: 48, story: 54 }), fs = pick({ feed: 30, story: 34 });
+    const { c: slab, t: slabText } = slabOf();
+    const nameEl = (px, al = 'l') => `<h1 class="t sl${/[gjpqy]/.test(tr.name) ? ' desc' : ''}" data-fit="${S.w - 2 * 68 - 8}" style="font-size:${px}px;--c:${slab};color:${darkSlab ? tr.color : INK};${al === 'l' ? 'margin-left:-.18em' : al === 'r' ? 'margin-right:-.18em' : ''}">${esc(tr.name)}</h1>`;
+    const hang = (al) => al === 'l' ? 'margin-left:-.2em' : al === 'r' ? 'margin-right:-.2em' : '';
+    const tg = (al = 'l') => `<p class="tag t" style="font-size:${pick({ feed: 28, story: 32 })}px;${al === 'l' ? 'margin-left:-.5em' : al === 'r' ? 'margin-right:-.5em' : ''}"><b>${esc(D.trackTag.replace('{n}', i + 1).replace('{total}', D.tracks.length))}</b></p>`;
+    const qq = (mw, al = 'l') => `<p class="q t sl" style="--c:${slab};color:${slabText};font-size:${qs}px;max-width:${mw}em;padding:.22em .66em .28em .56em;${hang(al)}">${esc(tr.q).replace(/ (\S+)$/, '&nbsp;$1')}</p>`;
+    const ff = (al = 'l') => `<p class="facts t sl" style="--c:${slab};color:${slabText};font-size:${fs}px;padding:.3em .55em .34em;${hang(al)}">${spans([E.dates, E.what, E.url])}</p>`;
+    const top0 = H0 + SL + pick({ feed: 44, story: 56 });
+    const CP = pk(TP.copy || {}), al = CP.align || 'l', ta = TP.art;
+    /* cut-out art: [x, y, w] per size; center: true centres it on x and on cy */
+    if (ta) { const src = sized(ta.src), w = pk(ta.w), asp = await loadImg(src).then((im) => im.naturalWidth / im.naturalHeight);
+      art = A(ta.center ? (S.w - w) / 2 : pk(ta.x), ta.center ? pk(ta.cy) - w / asp / 2 : pk(ta.y), w, { src, under: !!ta.under }); }
+    if (CP.mode === 'band') {
+      /* the name on a full-bleed band sitting on the strip; tag above it, question and date top right */
+      /* the band is sized from the glyphs so the word keeps the same pad from both slanted edges */
+      const np = pk(CP.name), mc = document.createElement('canvas').getContext('2d'); mc.font = `900 ${np}px ${FONT}`;
+      const mm = mc.measureText(tr.name), gw = mm.actualBoundingBoxRight - mm.actualBoundingBoxLeft, gH = mm.actualBoundingBoxAscent + mm.actualBoundingBoxDescent, pad = pick({ feed: 30, story: 34 });
+      const bh = gH + 2 * pad + SL * gw / S.w, by = ST - bh, gTop = by + SL * (1 - P / S.w) + pad;
+      const off = (np * 0.84 - (mm.fontBoundingBoxAscent + mm.fontBoundingBoxDescent)) / 2 + mm.fontBoundingBoxAscent - mm.actualBoundingBoxAscent;
+      const kb = base === 'dark' ? PAPER : INK; // the band reads against the strip below it
+      html += band(by, bh + 6, kb, 5) + `<h1 class="t onband abs" data-onband="1" style="z-index:6;left:${P}px;top:${gTop - off}px;font-size:${np}px;color:${base === 'dark' ? INK : tr.color};margin-left:-.04em">${esc(tr.name)}</h1>`;
+      html += blk(P, by + SL * (1 - P / S.w) - gp, tg(), '', true);
+      html += blk(S.w - P, top0, qq(pk(CP.q), 'r') + ff('r'), 'r', false, gp);
+    } else {
+      /* copy column: align l|r|c; y is a number or "top" (under the header band); bottom anchors its foot to the copy line instead */
+      const x = al === 'r' ? S.w - P : al === 'c' ? S.w / 2 : P, cls = al === 'l' ? '' : al, y = CP.bottom != null ? copyBottom + pk(CP.bottom) : pk(CP.y) === 'top' ? top0 : pk(CP.y);
+      html += blk(x, y, tg(al) + nameEl(pk(CP.name), al) + qq(pk(CP.q), al) + ff(al), cls, CP.bottom != null, gp);
+    }
+  } else if (g === 'hybrid') {
+    /* full-bleed field colour, 1 to 4 cities in giant type with a pointer each, the hero art cut by the right edge.
+       Up to 3 cities keep the full size; a 4th shrinks the type so the list keeps the height of 3. Long names shrink to fit the width. */
+    Object.assign(T, cols(D.hybrid.theme));
+    const nC = D.hybrid.cities.length; if (nC < 1 || nC > 4) throw new Error(`hybrid.cities has ${nC} cities; use 1 to 4`);
+    const fs0 = pick({ feed: 128, story: 120 }), gap0 = pick({ feed: 18, story: 34 }), y0 = pick({ feed: 440, story: 600 });
+    const fs = nC > 3 ? Math.floor((2 * (fs0 + gap0) + fs0 * 0.84 - 3 * gap0) / (3 + 0.84)) : fs0, step = fs + gap0;
+    PU = Math.max(3, Math.round(PU * fs / fs0)); // pins shrink with the type
+    html += blk(P, S.top - 8, mark(28, true));
+    D.hybrid.cities.forEach((c, i) => {
+      html += `<p class="abs t city" data-fit="${S.w - 2 * P - 110}" style="z-index:6;left:${P}px;top:${y0 + i * step}px;font:900 ${fs}px/.84 ${FONT};letter-spacing:-.04em;color:${T.text};white-space:nowrap;margin-left:-.05em">${esc(c)}</p>`;
+    });
+    html += blk(P, stripAt(P) - pick({ feed: 70, story: 78 }), `<p class="sl t" style="--c:${T.band};color:${T.bandText};font:900 ${pick({ feed: 50, story: 56 })}px/1 ${FONT};letter-spacing:-.02em;margin-left:-.2em">${esc(D.hybrid.online)}</p>` + facts(pick({ feed: 32, story: 36 }), [E.dates, E.what, E.url], 0, T.text), '', true, pick({ feed: 22, story: 26 }));
+    art = pick({ feed: A(520, 130, 440), story: A(560, 330, 450) });
+    pins = D.hybrid.cities.map((_, i) => i);
+  } else if (g === 'facts') {
+    /* known facts in big type on facts.bg, sitting on the strip: facts.rows (0 to 3), the cities, then the date and URL on a plate.
+       Above them, facts.figure.cursors cursors draw facts.figure.word (e.g. "FREE"). State only confirmed facts: no headcount. */
+    { const fo = onField(D.facts.bg); Object.assign(T, { bg: col(D.facts.bg), text: fo.text, muted: fo.muted }); } darkSlab = base === 'dark';
+    const { c: slab, t: slabText } = slabOf(), rows = D.facts.rows ?? [], cities = D.facts.cities === false ? [] : D.hybrid.cities;
+    if (rows.length > 3) throw new Error(`facts.rows has ${rows.length} rows; use 0 to 3`);
+    html += blk(P, S.top - 8, mark(28, true));
+    html += `<div class="blk copy" data-even="1" style="left:${P}px;bottom:${S.h - (stripAt(P) - pick({ feed: 70, story: 78 }))}px;gap:${pick({ feed: 20, story: 24 })}px">` +
+      rows.map((t) => `<p class="big t" data-fit="${S.w - 2 * P}" style="font-size:${pick({ feed: 96, story: 104 })}px;margin-left:-.04em;letter-spacing:-.04em">${esc(t)}</p>`).join('') +
+      (cities.length ? facts(pick({ feed: 34, story: 38 }), cities, 0, T.text) : '') +
+      `<p class="facts t sl" style="--c:${slab};color:${slabText};font-size:${pick({ feed: 30, story: 34 })}px;padding:.3em .55em .34em;margin-left:-.2em">${spans([E.dates, E.url])}</p></div>`;
+    figure = !!D.facts.figure?.word && D.facts.figure.cursors > 0;
+  } else if (g === 'countdown') {
+    /* an object image (countdown.art: a screen, sign or board) on a colour band, the number on a plate set into it at
+       countdown.plate.rect ([x, y, w, h] as shares of the image). Without art: the same rhythm with a plain big-number plate.
+       Lockup, object, date and strip sit on one rhythm. */
+    const n = Math.max(1, parseInt(Q.get('n') || '7', 10)), CD = D.countdown, PL = CD.plate ?? {};
+    const cdSrc = CD.art ? (typeof CD.art === 'string' ? CD.art : CD.art[base]) : null, cdIm = cdSrc ? await loadImg(cdSrc) : null;
+    const tw = pick({ feed: 800, story: 780 }), th = cdIm ? tw * cdIm.naturalHeight / cdIm.naturalWidth : tw * 0.8, ext = pick({ feed: 70, story: 84 }), fh = pick({ feed: 88, story: 98 }); // fh: the date row plus the URL line
+    const lb = S.top + LK, G = (stripAt(P) - lb - (th + ext) - fh) / 3, ty = lb + G, tx = (S.w - tw) / 2, bf = cdIm ? CD.bandFrom ?? 0.3 : 0; // with no art the band runs behind the whole plate
+    html += band(ty + th * bf, th * (1 - bf) + ext - SL, col(CD.colors[n] ?? CD.colors.default), 2);
+    if (cdIm) art = A(tx, ty, tw, { src: cdSrc, under: true });
+    if (PL.rotate != null) R0S.setProperty('--plateRotate', PL.rotate + 'deg');
+    const [rx, ry, rw, rh] = cdIm ? PL.rect ?? [0.21, 0.22, 0.58, 0.47] : [0.14, 0.1, 0.72, 0.8], pw = tw * rw, ph = th * rh, ns = pick(cdIm ? { feed: 230, story: 260 } : { feed: 300, story: 330 });
+    html += `<div class="plate" style="left:${tx + tw * rx}px;top:${ty + th * ry}px;width:${pw}px;height:${ph}px"><p class="num t" data-fit="${pw - 40}" style="font-size:${ns}px">${n}</p><p class="lab2 t" style="font-size:${pick({ feed: 32, story: 36 })}px;margin-top:${ns * 0.1}px">${esc(n === 1 ? CD.one : CD.many)}</p></div>`;
+    html += `<div class="blk" data-rg="1" style="left:${P}px;top:${S.top}px">${mark(32)}</div>`;
+    html += `<div class="abs" data-rg="1" style="left:0;width:1px;top:${ty}px;height:${th + ext}px"></div>`;
+    html += `<div class="blk" data-rg="1" style="left:${P}px;top:${ty + th + ext + G}px">${facts(pick({ feed: 34, story: 38 }), [E.dates, E.what, E.url], 0, T.text)}</div>`;
+    rgStrip = true;
+  } else throw new Error(`unknown graphic "${g}"`);
+
+  /* the strip: hosted by + partners, on the slant. One host (optional) and up to 9 partners in 3 columns;
+     a third row shrinks the cells so the strip keeps its height. */
+  const host = D.partners.find((p) => p.host), rest = D.partners.filter((p) => !p.host), nR = Math.ceil(rest.length / 3);
+  if (rest.length > 9) throw new Error(`${rest.length} partners besides the host; the strip holds 9`);
+  const spTop = ST + SL + 32;
+  html += `<div class="strip" style="top:${ST}px;height:${Math.min(SB + SL, S.h) - ST}px;clip-path:polygon(0 ${SL}px,100% 0,100% ${SB - ST}px,0 ${SB - ST + SL}px)"></div>`;
+  const cw = pick({ feed: 190, story: 190 }), ch0 = pick({ feed: 46, story: 52 }), rg = pick({ feed: 14, story: 16 }), lab = pick({ feed: 26, story: 28 });
+  const ch = nR > 2 ? Math.floor((2 * ch0 + rg - (nR - 1) * rg) / nR) : ch0;
+  html += `<div class="sp" style="left:${P}px;right:${P}px;top:${spTop}px">` + (host ? `
+    <div><p class="lab t" style="font-size:${lab}px">${esc(D.wall.host)}</p><div class="host" style="height:${2 * ch0 + rg}px"><div class="cell" data-logo="${q(host.id)}" data-w="220" data-h="${pick({ feed: 48, story: 54 })}" data-fixh="1"></div></div></div><i class="div"></i>` : '') + `
+    <div style="flex:1"><p class="lab t" style="font-size:${lab}px">${esc(D.wall.h)}</p><div class="grid" style="grid-template-columns:repeat(3,auto);justify-content:space-between;row-gap:${rg}px">${rest.map((p) => `<div class="cell" data-logo="${q(p.id)}" data-w="${cw}" data-h="${ch}" data-a="0.44"></div>`).join('')}</div></div></div>`;
+
+  /* world: cover down to 40px under the strip, dropping 6px of capture edge on every side (neighbouring sections bleed in there) */
+  if (world) { const im = new Image(); im.src = world.src; await im.decode(); const asp = im.naturalWidth / im.naturalHeight, need = (world.end ?? (sizeKey === 'story' ? S.h : ST + SL + 40)) - H0 - world.dy + 20;
+    world.dw = world.zoom >= 1 ? Math.max(S.w + 20, need * asp) * world.zoom : Math.max(S.w + 20, need * asp * world.zoom); /* zoom < 1 never leaves the frame uncovered */ world.dx = Math.min(-10, Math.max(S.w + 10 - world.dw, -(world.dw - S.w) / 2 + world.dxo)); world.im = im; }
+  if (world && H0 + world.dy - 10 + world.dw / (world.im.naturalWidth / world.im.naturalHeight) < ST + SL + 10) report.problems.push('the world art ends above the strip');
+  if (world && world.dy - 10 > 0) report.problems.push(`the world art starts ${world.dy - 10}px below the header band (raise dy or extend the capture)`);
+  for (const [k, v] of Object.entries(T)) f.style.setProperty('--' + k, v);
+  if (rgStrip) f.dataset.rgStrip = '1';
+  f.innerHTML = (world ? `<div class="world" style="top:${H0}px;height:${(world.end ?? (sizeKey === 'story' ? S.h : ST + SL + 40)) - H0}px;background-image:url(&quot;${q(world.src)}&quot;);background-size:${world.dw}px auto;background-position:${world.dx}px ${world.dy - 10}px;background-repeat:no-repeat"></div>` : '') + (art ? '<div class="art"></div>' : '') + html;
+  for (const [fg, bg, what] of [[T.text, T.bg, 'text on field'], [T.stripText, T.stripBg, 'strip text'], [T.stripMuted, T.stripBg, 'strip label']])
+    if (contrast(fg, bg) < 4.5) report.problems.push(`${what} contrast is ${contrast(fg, bg).toFixed(1)}:1`);
+  await document.fonts.ready;
+  { const fp = fontProblem(); if (fp) report.problems.push(fp); }
+  /* data-fit: shrink a line until it fits the given width (a slanted plate counts its skew overhang) */
+  for (const el of f.querySelectorAll('[data-fit]')) { let px = parseFloat(getComputedStyle(el).fontSize); const wd = () => { const r = el.getBoundingClientRect(); return r.width + (el.matches('.sl') ? 0.25 * r.height : 0); };
+    while (wd() > +el.dataset.fit && px > 40) { px -= 2; el.style.fontSize = px + 'px'; } }
+  /* hybrid: a wide last city can push its pin into the plate below; lift the list until the pins clear it by 12px */
+  if (pins.length) { const pl = f.querySelector('.blk .sl').getBoundingClientRect(), u = PU; let lift = 0;
+    for (const c of f.querySelectorAll('.city')) { const r = c.getBoundingClientRect(), x0 = r.right + 18, y1 = r.top + r.height * 0.48 + CH * u;
+      if (x0 < pl.right && x0 + CW * u > pl.left) lift = Math.max(lift, y1 + 12 - pl.top); }
+    if (lift > 0) for (const c of f.querySelectorAll('.city')) c.style.top = (parseFloat(c.style.top) - lift) + 'px'; }
+  /* plate tips: every slanted plate in a left or right column reaches the same 76px line (its skew included) */
+  { const F0 = f.getBoundingClientRect(), TIP = 76;
+    for (const el of f.querySelectorAll('.blk .sl, .blk .tag')) { const b = el.closest('.blk'); if (el.closest('.mark,.sp') || b.classList.contains('c')) continue;
+      const tipEl = el.matches('.tag') ? el.querySelector('b') : el, r = tipEl.getBoundingClientRect(), over = 0.125 * r.height, cs = getComputedStyle(el);
+      if (b.classList.contains('r')) el.style.marginRight = (parseFloat(cs.marginRight) + (r.right - F0.left + over) - (S.w - TIP)) + 'px';
+      else el.style.marginLeft = (parseFloat(cs.marginLeft) + TIP - (r.left - F0.left - over)) + 'px'; } }
+
+  /* logos: trimmed to ink, sized to equal ink area (partners[].scale.strip balances the weight per logo) */
+  const PART = Object.fromEntries(D.partners.map((p) => [p.id, p]));
+  const loadLogo = async (id, set) => {
+    const txt = await (await fetch(PART[id].file.replace('{set}', set))).text();
+    const svg = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement, vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    const vw = vb[2] || parseFloat(svg.getAttribute('width')), vh = vb[3] || parseFloat(svg.getAttribute('height'));
+    if (set === 'mono') { svg.setAttribute('color', WHITE); svg.style.color = WHITE; svg.querySelectorAll('[fill="#000000"]').forEach((n) => n.setAttribute('fill', 'currentColor')); }
+    svg.setAttribute('width', 2000); svg.setAttribute('height', Math.round(2000 * vh / vw)); if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    const im = new Image(); im.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })); await im.decode();
+    const Wd = 2000, H = Math.round(Wd * vh / vw), c = document.createElement('canvas'); c.width = Wd; c.height = H;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0, Wd, H); const d = x.getImageData(0, 0, Wd, H).data; let L = Wd, Tp = H, R = 0, B = 0;
+    for (let k = 3; k < d.length; k += 4) if (d[k] > 20) { const n = (k - 3) / 4, X = n % Wd, Y = (n / Wd) | 0; if (X < L) L = X; if (X > R) R = X; if (Y < Tp) Tp = Y; if (Y > B) B = Y; }
+    if (R <= L) throw new Error('empty');
+    const o = document.createElement('canvas'); o.width = R - L + 1; o.height = B - Tp + 1; o.getContext('2d').drawImage(c, L, Tp, o.width, o.height, 0, 0, o.width, o.height); return o;
+  };
+  for (const el of f.querySelectorAll('.cell')) {
+    const id = el.dataset.logo, w0 = +el.dataset.w, h0 = +el.dataset.h; el.style.width = w0 + 'px'; el.style.height = h0 + 'px';
+    try { const o = await loadLogo(id, T.logo), r = o.width / o.height, A = w0 * h0 * +(el.dataset.a || 1) * (PART[id].scale?.strip ?? 1);
+      let w = Math.sqrt(A * r), h = w / r; if (el.dataset.fixh) { h = h0; w = h * r; } const s = Math.min(1, w0 / w, h0 / h); w *= s; h *= s;
+      Object.assign(o.style, { width: w + 'px', height: h + 'px' }); o.setAttribute('role', 'img'); o.setAttribute('aria-label', D.partners.find((p) => p.id === id).name); el.append(o); if (el.closest('.grid') || el.dataset.fixh) el.style.width = Math.ceil(w) + 'px';
+    } catch (e) { report.problems.push(`logo ${id} ${e.message === 'empty' ? 'is empty' : 'did not load'}`); }
+  }
+
+  /* the placed art: shrinks and moves until it clears the text, the lockup and the pins */
+  const F = f.getBoundingClientRect(), texts = [...f.querySelectorAll('.t')], GAP = 14;
+  /* copy on its own slab, band or plate stays legible over art */
+  const onSlab = (el) => el.matches('.tag,.sl,.slab,.onband') || !!el.closest('.plate,.field,.sl,.tag,.onhead');
+  const lineBoxes = (el) => { if (onSlab(el) || el.closest('.mark')) return [el.getBoundingClientRect()]; const res = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let nd; (nd = tw.nextNode());) { if (!nd.data.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(nd); res.push(...rg.getClientRects()); } return res.length ? res : [el.getBoundingClientRect()]; };
+  const rel = (r) => ({ left: r.left - F.left, top: r.top - F.top, right: r.right - F.left, bottom: r.bottom - F.top });
+  let artHit = () => 0;
+  const artEl = f.querySelector('.art');
+  if (artEl && art.under) artEl.dataset.under = '1';
+  if (artEl) {
+    try {
+      const img = new Image(); img.src = art.src; await img.decode();
+      const asp = img.naturalWidth / img.naturalHeight;
+      /* ink box as fractions of the image, for edge and strip cuts */
+      const ik = (() => { const w = 400, h = Math.round(400 / asp), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data; let l = w, t = h, r = 0, b = 0; for (let i = 3, n = 0; i < d.length; i += 4, n++) if (d[i] > 40) { const X = n % w, Y = (n / w) | 0; if (X < l) l = X; if (X > r) r = X; if (Y < t) t = Y; if (Y > b) b = Y; }
+        return { l: l / w, t: t / h, r: (r + 1) / w, b: (b + 1) / h }; })();
+      if (ik.r <= ik.l) throw new Error(`art ${art.src.split('/').pop()} is empty`);
+      const place = (wd, dx = 0, dy = 0) => { const ht = wd / asp, cx = art.x + art.w / 2; Object.assign(artEl.style, { left: (cx - wd / 2 + dx) + 'px', top: (art.bottom != null ? art.bottom - ht : art.y + (art.w - wd) * 0.3) + dy + 'px', width: wd + 'px', height: ht + 'px', backgroundImage: `url("${art.src}")` }); };
+      const measure = () => { const box = artEl.getBoundingClientRect(), cv = document.createElement('canvas'); cv.width = box.width; cv.height = box.height; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, box.width, box.height);
+        artHit = (t) => { const L = Math.max(t.left - GAP, box.left), Tq = Math.max(t.top - GAP, box.top), R = Math.min(t.right + GAP, box.right), B = Math.min(t.bottom + GAP, box.bottom); if (R - L < 1 || B - Tq < 1) return 0;
+          const d = x.getImageData(L - box.left, Tq - box.top, R - L, B - Tq).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n / ((t.right - t.left + 2 * GAP) * (t.bottom - t.top + 2 * GAP)); }; };
+      const hits = () => !art.under && [...texts, ...f.querySelectorAll('.field')].some((el) => !el.closest('.sp') && !el.closest('.mark') && lineBoxes(el).some((q) => artHit(q) > 0));
+      const pinU = PU, pinHit = () => pins.some((i) => { const c = f.querySelectorAll('.city')[i].getBoundingClientRect(), x0 = c.right + 18, y0 = c.top + c.height * 0.48; return artHit({ left: x0, top: y0, right: x0 + CW * pinU, bottom: y0 + CH * pinU }) > 0; });
+      const lockHit = () => [...f.querySelectorAll('.mark')].some((el) => { const r = el.getBoundingClientRect(); return artHit({ left: r.left - 34, top: r.top - 34, right: r.right + 34, bottom: r.bottom + 34 }) > 0; });
+      const cutOk = () => { const b = rel(artEl.getBoundingClientRect()), w0 = b.right - b.left, h0 = b.bottom - b.top, k = { l: b.left + ik.l * w0, r: b.left + ik.r * w0, t: b.top + ik.t * h0, b: b.top + ik.b * h0 }, iw = k.r - k.l, ih = k.b - k.t;
+        const fr = [-k.l / iw, (k.r - S.w) / iw, -k.t / ih, (k.b - S.h) / ih], xl = Math.max(k.l, 0), xr = Math.min(k.r, S.w);
+        const sTop = Math.min(stripAt(xl), stripAt(xr)), sBot = Math.max(SB + SL * (1 - xl / S.w), SB + SL * (1 - xr / S.w)), below = (k.b - sBot) / ih;
+        /* behind the strip: hidden by 15–50% at its foot, or crossing a story's strip band with at least 15% showing below and 30% above */
+        const stripOk = below > 0 ? below >= 0.15 && (sTop - k.t) / ih >= 0.3 : [(k.b - sTop) / ih].every((v) => v <= 0.004 || (v >= 0.15 && v <= 0.5));
+        return stripOk && fr.every((v) => v <= 0.004 || (v >= 0.15 && v <= 0.5)); };
+      const bad = () => hits() || lockHit() || pinHit() || !cutOk();
+      place(art.w); measure();
+      if (bad() && !art.under) {
+        const offs = []; for (const dx of [0, 30, 60, 90, 120, 160, -30, -60, -90]) for (const dy of [0, -30, -60, -90, 30, 60, 90, 120]) offs.push([dx, dy]);
+        offs.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+        search: for (let k = 1; k > 0.69; k -= 0.03) for (const [dx, dy] of offs) { place(art.w * k, dx, dy); measure(); if (!bad()) break search; }
+      }
+      if (hits()) report.problems.push('the art could not be placed clear of the text');
+      if (lockHit()) report.problems.push('the art touches the lockup');
+      if (!cutOk()) report.problems.push('the art is cut by an edge or the strip by a sliver');
+      report.art = Math.round(artEl.getBoundingClientRect().width);
+    } catch (e) { report.problems.push(/ is empty$/.test(e.message) ? e.message : 'art did not load'); }
+  }
+
+  /* city pins: a big cursor touching each city name */
+  for (const i of pins) { const r = rel(f.querySelectorAll('.city')[i].getBoundingClientRect()), u = PU;
+    f.insertAdjacentHTML('beforeend', cursor(col(D.hybrid.pin ?? 'white'), u, r.right + 18, r.top + (r.bottom - r.top) * 0.48, false, 'pin')); }
+
+  /* cursor crowds: seeded, denser near the target, never on text, the art or the strip */
+  if (crowd) {
+    const R0 = rnd(crowd.seed), tgt = rel((crowd.toward === 'form' ? f.querySelector('#form') : f.querySelector('.num')).getBoundingClientRect());
+    const tx = crowd.toward === 'form' ? tgt.right - 60 : tgt.right - 40, ty = crowd.toward === 'form' ? tgt.bottom : (tgt.top + tgt.bottom) / 2;
+    const boxes = texts.map((el) => rel(el.getBoundingClientRect())), placed = [], ab = artEl ? rel(artEl.getBoundingClientRect()) : null;
+    const [ax, ay, bx, byy] = crowd.area; let tries = 0, out = '';
+    const copyFoot = Math.max(...texts.filter((el) => !el.closest('.sp')).map((el) => rel(el.getBoundingClientRect()).bottom));
+    while (placed.length < crowd.n && tries++ < 4000) {
+      const t = Math.pow(R0(), 0.7), x = ax + R0() * (bx - ax), y = ay + R0() * (byy - ay);
+      const px = x + (tx - x) * t * 0.55, py = y + (ty - y) * t * 0.55, u = [3, 4, 4, 5][(R0() * 4) | 0], w = CW * u, h = CH * u;
+      const r = { left: px, top: py, right: px + w, bottom: py + h };
+      const hit = (b, m) => r.left < b.right + m && r.right > b.left - m && r.top < b.bottom + m && r.bottom > b.top - m;
+      if (r.right > S.w - P || r.left < P || r.top < copyFoot + 64 || r.bottom > ST + (1 - r.right / S.w) * SL - 36 || r.top < Math.max(S.top + 60, ay)) continue;
+      if (boxes.some((b) => hit(b, 14)) || placed.some((b) => hit(b, 10)) || (ab && artHit({ left: r.left + F.left, top: r.top + F.top, right: r.right + F.left, bottom: r.bottom + F.top }) > 0)) continue;
+      placed.push(r); out += cursor(crowd.colors[(R0() * crowd.colors.length) | 0], u, px, py, false);
+    }
+    /* stories: the crowd carries on below the strip band (decoration only; the reply bar may cover it) */
+    for (let k = 0, tr2 = 0; k < (crowd.below || 0) && tr2++ < 3000;) {
+      const u = [3, 4, 4, 5][(R0() * 4) | 0], w = CW * u, h = CH * u, px = 40 + R0() * (S.w - 80 - w), py = SB + SL * (1 - (px + w) / S.w) + 20 + R0() * (S.h - 20 - h - SB - SL);
+      const r = { left: px, top: py, right: px + w, bottom: py + h };
+      if (r.top < SB + SL * (1 - r.left / S.w) + 20 || r.bottom > S.h - 12 || placed.some((b) => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4)) continue;
+      placed.push(r); out += cursor(crowd.colors[(R0() * crowd.colors.length) | 0], u, px, py, false); k++;
+    }
+    f.insertAdjacentHTML('beforeend', out); report.crowd = placed.length;
+  }
+
+  /* the crowd figure, between the lockup and the copy: facts.figure.cursors cursors draw facts.figure.word in giant type
+     (a mask from the type, a jittered grid inside it). The word may be any short text, digits included. */
+  if (figure) {
+    const FG = D.facts.figure, WORD = String(FG.word), NC = FG.cursors;
+    const lk = rel(f.querySelector('.mark').getBoundingClientRect()), cb = rel(f.querySelector('.blk.copy').getBoundingClientRect()), top = lk.bottom + 56, bot = cb.top - 48, u = 2, w = CW * u, h = CH * u, R0 = rnd(FG.seed ?? 7); // a fixed seed keeps the figure stable between renders
+    const mk = document.createElement('canvas'); mk.width = S.w; mk.height = S.h; const mx = mk.getContext('2d', { willReadFrequently: true });
+    let fsz = 900, box;
+    for (; fsz > 200; fsz -= 10) { mx.font = `900 ${fsz}px ${FONT}`; const m = mx.measureText(WORD); box = { w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, l: m.actualBoundingBoxLeft, a: m.actualBoundingBoxAscent }; if (box.w <= S.w - 2 * P && box.h <= bot - top) break; }
+    mx.clearRect(0, 0, S.w, S.h); mx.fillStyle = '#000'; mx.font = `900 ${fsz}px ${FONT}`; const gx = P + box.l, gy = top + box.a + (bot - top - box.h) / 2; mx.fillText(WORD, gx, gy);
+    const md = mx.getImageData(0, 0, S.w, S.h).data, inMask = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < S.w && y < S.h && md[(y * S.w + x) * 4 + 3] > 128; };
+    const fits = (x, y) => inMask(x + 2, y + 2) && inMask(x + w * 0.45, y + h * 0.5) && inMask(x + 4, y + h * 0.8);
+    let cells = [];
+    for (let st = 34; st > 9 && cells.length < NC * 1.04; st--) { cells = []; const sy = st * 1.12; for (let y = top; y < bot; y += sy) for (let x = P + (Math.round(y / sy) % 2) * st / 2; x < S.w - P; x += st) if (fits(x, y)) cells.push([x, y, st]); }
+    for (let i = cells.length - 1; i > 0; i--) { const j = (R0() * (i + 1)) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
+    const pickFig = cells.slice(0, NC).sort((p, q) => p[1] - q[1]), cv = document.createElement('canvas'); cv.className = 'figure'; cv.width = S.w * 2; cv.height = S.h * 2; Object.assign(cv.style, { width: S.w + 'px', height: S.h + 'px' });
+    const x2 = cv.getContext('2d'); x2.scale(2, 2); const cols = D.facts.colors.map(col);
+    let nFig = 0;
+    for (const [cx, cy, st] of pickFig) { const jx = (R0() - 0.5) * st * 0.3, jy = (R0() - 0.5) * st * 0.25, fill = cols[(R0() * cols.length) | 0], fitJ = fits(cx + jx, cy + jy), X = fitJ ? cx + jx : cx, Y = fitJ ? cy + jy : cy;
+      CURSOR.forEach((row, j) => [...row].forEach((p, i) => { if (p === '.') return; x2.fillStyle = p === 'k' ? (fill === INK ? WHITE : INK) : fill; x2.fillRect(X + i * u, Y + j * u, u, u); })); nFig++; }
+    f.append(cv); report.cursors = nFig; if (nFig !== NC || cells.length < NC) report.problems.push(`the crowd figure has ${Math.min(nFig, cells.length)} cursors, not ${NC}`);
+  }
+
+  /* checks: safe area, phone size, text over the art, contrast over the world art, no brackets */
+  let worldPx = null;
+  if (world) { const im = world.im; const cv = document.createElement('canvas'); cv.width = S.w; cv.height = Math.round(S.w * im.naturalHeight / im.naturalWidth); const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, world.dx, H0 + world.dy - 10, world.dw, world.dw * im.naturalHeight / im.naturalWidth); worldPx = x; }
+  const sx = S.w * 0.03;
+  for (const el of texts) {
+    const r = rel(el.getBoundingClientRect()), name = `"${el.textContent.slice(0, 26)}"`, px = parseFloat(getComputedStyle(el).fontSize);
+    const slack = el.matches('.tag,.sl,.slab') ? px * 0.5 : el.matches('.onband') ? px * 0.1 : 0;
+    if (r.left < sx - slack || r.right > S.w - sx + slack || r.top < S.safeTop || r.bottom > S.h - S.safeBot) report.problems.push(`${name} is outside the safe area`);
+    if (px < 22) report.problems.push(`${name} is ${px}px, under 22px`);
+    if (!el.closest('.sp') && !onSlab(el) && lineBoxes(el).some((q) => artHit(q) > 0)) report.problems.push(`${name} sits on the art`);
+    if (!el.closest('.sp') && r.bottom > ST + (1 - Math.min(r.left, S.w) / S.w) * SL - 8 && r.top < S.h) report.problems.push(`${name} runs into the strip`);
+    if (worldPx && !el.closest('.sp') && !onSlab(el) && !el.querySelector('.sl')) {
+      const x0 = Math.max(0, r.left | 0), y0 = Math.max(0, r.top | 0), w = Math.min(S.w - x0, (r.right - r.left) | 0), h = Math.min(worldPx.canvas.height - y0, (r.bottom - r.top) | 0);
+      if (w > 0 && h > 0) { const d = worldPx.getImageData(x0, y0, w, h).data, ls = []; for (let i = 0; i < d.length; i += 24) ls.push(0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2])); ls.sort((a, b) => a - b);
+        const tl = lum(getComputedStyle(el).color.match(/\d+/g).slice(0, 3).reduce((s, v) => s + (+v).toString(16).padStart(2, '0'), '#')), worst = tl > 0.5 ? ls[Math.floor(ls.length * 0.97)] : ls[Math.floor(ls.length * 0.03)];
+        const cr = (Math.max(tl, worst) + 0.05) / (Math.min(tl, worst) + 0.05); if (cr < 3) report.problems.push(`${name} contrast over the art is ${cr.toFixed(1)}:1`); }
+    }
+  }
+  if (/\[[^\]]*\]/.test(f.textContent)) report.problems.push('a [bracket] is still unfilled');
+  report.ok = report.problems.length === 0;
+} catch (e) { report.problems.push(String(e.message ?? e)); }
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

@@ -130,6 +130,7 @@ Drive the owner's iPhone with [iphone-agent](iphone-agent/SKILL.md) through esp3
 | [hackathon-community-partners](hackathon-community-partners/SKILL.md) | Get builders to sign up through meetup groups, clubs, Discord servers, newsletters and open-source projects, and run the participant marketing pushes. |
 | [hackathon-mentors-and-judges](hackathon-mentors-and-judges/SKILL.md) | Source mentors and judges, schedule shifts, and run judging with a rubric, conflict rules, calibration and score normalization. |
 | [hackathon-website](hackathon-website/SKILL.md) | The sign-up site: pages, an interest list with roles, consent and anti-spam, an organizer dashboard, and the traps of serving under a sub-path behind a reverse proxy. |
+| [hackathon-interest-page](hackathon-interest-page/SKILL.md) | The T-8 interest page, built end to end before anything is confirmed: an art-led page, email-first interest list, track votes, invites, live cursors and an organizer dashboard on one Cloudflare Worker with D1, Resend email with a verified domain, a local attack suite, and the handoff doc for co-organizers. |
 | [hackathon-logistics](hackathon-logistics/SKILL.md) | Run of show, food, code of conduct, safety, volunteers, a day-of checklist, and the wrap-up with sponsor reports and a survey. |
 
 ### Standalone

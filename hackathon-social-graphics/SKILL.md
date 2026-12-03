@@ -108,6 +108,15 @@ Use [copy](references/copy.md). Say what people do at the event (build with AI, 
 Count the X post. Write alt text in plain words ("<Host A> and <Host B>", not "×").
 Hand over the PNGs, the posts, the logo and photo sources, and the list of brackets still open. Post only when the owner asks.
 
+## Campaign kit
+
+For the full set, use `assets/campaign/`, not the single-poster template. Fill `campaign.json` from
+[campaign.example.json](assets/campaign/campaign.example.json), drop the art in `kit/site/` and the logos in
+`kit/logos/partners/{mono,color}/`, then run `node "$SKILL_DIR/scripts/render-campaign.mjs" kit out`. It renders every
+poster in every theme (feed, story and square badges) and exits 1 on any problem. `scripts/make-placeholders.mjs kit`
+draws stand-ins for missing files so the set renders before the art exists. The fields, the folder and the checks are in
+the [campaign README](assets/campaign/README.md). How to run a campaign is in [campaign set](references/campaign-set.md).
+
 ## Sizes
 
 | Size | Pixels | Use |

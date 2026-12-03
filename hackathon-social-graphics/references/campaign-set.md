@@ -1,73 +1,94 @@
 # Campaign set: marketing posters, partner posters and badges
 
-Use this when the owner wants a full promo set (weeks of posts) rather than one announcement. The first run
-(December 2026) made 98 graphics: 52 marketing posters and 46 partner posters and badges.
+Use this when the owner wants a full promo set (weeks of posts) rather than one announcement.
 
-It took three rounds, in this order:
-
-1. **Brand-first posters.** Clean type on the brand colour, with no sponsors and no site art. The owner: "kinda ass and boring",
-   and "in the marketing posters themself have every sponsor badge small".
-2. **Site-art-led posters with a sponsor strip on every one.** These were kept.
-3. **Refinement round.** The owner asked to fill an empty corner with site art, then: "go thru every graphic and refine
-   so that there is no clipping, weird overlapping, bad spacing… it must be hyper optimized".
-
-**Lesson: every poster is built from the event's own art, every poster carries every partner, and nothing ships
-until each render has been checked at 100%.**
+**Lesson:** build every poster from the event's own art, put every confirmed partner on every poster, and check
+each render at 100% before anyone sees it.
 
 ## The set
 
 | Poster | Layout | Variants |
 |---|---|---|
 | Save the date | Tag, then the dates huge. The track colours run as slanted bands, each named, with the hero art bursting across them | 1 |
-| Join the list | The headline huge, the URL set as a site-style form with the button, and a crowd of cursors (the site's motif) heading for it. Hero art fills the far corner | 1 |
-| Cities / hybrid | Full-bleed track colour, each city huge with a cursor pin, an "Online from anywhere" plate, and the hero art cropped off a corner | 1 |
+| Join the list | The headline huge, the URL set as a site-style form with the button, and a crowd of the site's motif heading for it. Hero art fills the far corner | 1 |
+| Cities / hybrid | Full-bleed track colour, each city huge with a pin, an "Online from anywhere" plate, and the hero art cropped off a corner | 1 |
 | Numbers | Three short facts in giant ink type on a bright colour, with the site's crowd art at the foot | 1 |
-| Countdown | An object from the site (a TV in the first run) with the number on its screen plate and a two-word label. The same layout every day | 30, 14, 7, 1 |
+| Countdown | An object from the site with the number on its screen or plate and a two-word label. The same layout every day | 30, 14, 7, 1 |
 | Track | Each track on its own site scene, with the name on a skewed slab, the question on a plate, and a different composition for each track | one per track |
 | Welcome partner | Full-bleed site colour, "Welcome our partner" (or "Hosted by"), the partner's logo large on a slanted tile, and the hero art over the tile's corner | one per partner |
-| Partner wall | The host on one wide tile, the partners on equal tiles (the site's own wall layout), with no tiers | 1 |
-| Badge | Square: the hero art, then "<Event> × <partner logo>" and the date line | one per partner |
+| Partner wall | The host on one wide tile, the partners on equal tiles with no tiers. This differs from the sponsor wall in [formats](formats.md) on purpose: a partner set has no ranking | 1 |
+| Badge | `square`: the hero art, then "<Event> × <partner logo>" and the date line | one per partner |
 
-Every design is rendered in dark and light, at feed (1080×1350) and story (1080×1920) sizes; badges are 1080×1080.
-Keep all copy in one JSON file (`marketing.json`), so fixing a fact is a single edit and a re-render.
+Render every design in dark and light at `portrait` (1080×1350) and at a story size (1080×1920). The story size isn't
+built in: add a `story` entry (`w: 1080, h: 1920`) to `SIZES` in `index.html`, then run `render.mjs kit out portrait,story`.
+Badges use `square`. Keep all the copy in one JSON file, so fixing a fact means one edit and a re-render.
+
+Include only partners the owner confirmed. Take every logo from its brand kit and list it in `kit/logos/SOURCES.md` (rules 1 and 2).
+
+## How the first run got there
+
+The first run made about 100 graphics over three owner rounds:
+
+1. Brand-only posters (clean type on the brand colour, no sponsors, no site art). The owner called them boring and
+   wanted every sponsor's badge on every poster, small.
+2. Site-art-led posters with a sponsor strip on every one. These were kept.
+3. A refinement round. The owner asked for site art in an empty corner, and for no clipping, no overlaps and even spacing on every graphic.
 
 ## Sponsor strip (every marketing poster)
 
-- It's a solid band on the site's slant across the foot of the poster:
+- A solid band on the site's slant across the foot of the poster:
   - "Hosted by" with the host's logo on the left.
   - A thin vertical rule.
-  - "Partners" over the rest, in a fixed-column grid (3×2 for six).
-- Mono logos on ink, colour logos on paper. Trim each logo to its ink, then balance by area (`--s` per logo): a wordmark-only logo
-  reads small next to one with a symbol.
-- Labels are at least 26px. The host's logo is about 48px tall and vertically centred on the grid. Use fixed columns (about 180px) so the logos line up.
-- References: DeltaHacks and Cerebral Valley put the partners in a quiet foot row. Student hackathons rarely carry sponsors on promo posts;
-  the first run's owner wanted them on every one.
+  - "Partners" over the rest, in a fixed-column grid.
+- Use 3 columns of about 180px each. Four or five partners fill two rows with the last row centred; six fill 3×2.
+- Use the variant each company ships: its mono or white version on ink, its colour version on paper. If it ships only one, ask for the other.
+- Balance each logo by area with its `scale` in `config.json`: a wordmark-only logo reads small next to one with a symbol.
+- Labels are at least 26px (SKILL.md's floor is 2% of the width). The host's logo is about 48px tall and vertically centred on the grid.
+- References: DeltaHacks and Cerebral Valley put partners in a quiet foot row. Other student events often leave sponsors off
+  promo posts, so check the references you studied. The first run's owner wanted them on every poster.
 
 ## Capturing the site's art
 
-- Capture each scene (track worlds, objects, crowds, the hero art) at 2x from the running site.
-  Cut it out of its background, and crop 6px off each side so neighbouring sections don't show.
-- Let world captures run about 40px under the strip, so they never end in a hard line above it.
+- Capture each scene (track worlds, objects, crowds, the hero art) at 2x from the running site with `capture-art.mjs`.
+  Crop 6px (at 2x) off each side of the capture so neighbouring sections don't show.
+- Let world captures run about 40px under the strip so they never end in a hard line above it.
 - If a figure lands under the copy, recapture the world wider rather than moving the copy onto the art.
 
 ## Story sizes
 
 - Compose each story layout for 9:16. A feed layout stretched to 1920px leaves a dead band in the middle.
-- Instagram's reply bar covers roughly the bottom 250px, so end the strip's logos by about y 1520, and keep the top 220px
-  free of anything important.
+- Keep text, logos and faces out of the top 250px and the bottom 340px of a 1080×1920 story. Instagram's profile bar, reply bar and buttons
+  cover those areas. The strip's band may run to the bottom edge, but every logo and label in it ends by y 1580. Check the numbers against Meta's current guide.
 
-## Refinement checklist (before showing anyone)
+## Refinement checklist
 
-Open every PNG at full size and crop into the corners, the strip and each text plate. The contact sheet hides these faults:
+Open every PNG at full size and crop into the corners, the strip and each text plate. A contact sheet hides these faults.
 
 - **The brand lockup sits on clean space.** No art runs under it or gets cut by the top edge behind it.
-- **No slivers.** Anything cut by the canvas edge is a deliberate bleed of at least 15% of the object.
-- **No near-touches.** No two edges sit within 8px unless they're meant to touch. Plates don't cover the art's focal points (faces, eyes, screens).
-- **Even spacing.** Use one safe-area value for every poster, and keep the gaps between lockup, title, plates, date and strip equal.
-- **Fill empty corners with site art.** Use the hero art or another object from the site. A plain field next to a short headline reads as unfinished.
-- **No orphan words, short en dashes.** Keep en dashes short and unspaced in date ranges (15–18).
-- **No repeated layouts.** Don't use the same hero art in the same place on two posters of one set.
+- **No slivers.** An object cut by the canvas edge is either fully inside the frame or cut by at least 15% of its area.
+  A smaller cut reads as a mistake.
+- **No near-touches.** Apart from text against art, which SKILL.md checks at 3%, keep at least 8px between any two edges that aren't meant to touch.
+  Plates never cover the art's focal points (faces, eyes, screens).
+- **Even spacing.** Use SKILL.md's 3% edge margin (32px at 1080) on every poster. Keep the gaps between lockup, title, plates, date and strip equal.
+- **No empty corners.** A corner is empty when more than a quarter of the frame has no art or text. Fill it with the hero art or another site object.
+- **No orphans.** The last line of a headline never holds one short word. Date ranges use an unspaced en dash: 15–18.
+- **No repeats.** Don't put the same hero art in the same place on two posters in one set.
 
-Automate what you can: in the render script, compare `getBoundingClientRect()` of the art against the plates and lockup,
-flag edge-clipped elements under 15% visible, and flag uneven vertical gaps. Then run a fresh reviewer with no context
-(the PNGs and the reference bar only). The first round scored 6.5/10 for marketing and 5.5/10 for sponsors; fix and re-render until it scores 8.5.
+Automate what you can:
+- In the render script, after `await document.fonts.ready`, compare `getBoundingClientRect()` of each art element against the plates and the lockup.
+  Boxes overstate skewed and padded art, so use trimmed art PNGs and treat an overlap as a flag to review, not a failure.
+- Use SKILL.md's pixel check for text.
+- Flag any element that has under 15% cut off by the canvas edge, or under 15% still showing.
+- Flag vertical gaps between lockup, title, plates, date and strip that differ by more than 2px.
+
+Then do the fresh-agent review in SKILL.md step 4. Ask for a 0–10 score per poster, each score with exact fixes, and fix and re-render until
+every poster scores 8.5 or higher.
+
+## Failure notes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Story has a dead band in the middle | A feed layout was stretched | Recompose for 9:16 |
+| Posters read as plain brand cards | No site art | Capture the site's scenes and build each poster on one |
+| Art runs under the brand lockup | Capture placed too high | Move or recapture the art; the lockup needs clean space |
+| Strip logos look uneven | Logos balanced by height, not area | Set each logo's `scale` |

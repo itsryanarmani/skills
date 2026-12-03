@@ -71,7 +71,7 @@ Use this section order. Each one either makes people want in or measures them.
 The centrepiece in the first run was a Three.js globe built from the brand art. You
 could strum its strings, signups appeared on it as pixel cursors, and scrolling zoomed
 into it until the event's question filled the screen. Build something the visitor can
-touch, from the event's own art. Sound stays off by default.
+touch, from the event's own art. Animate its entrance instead of showing a placeholder while the module loads. Keep sound off; don't ship a sound toggle.
 
 ### 3. Decide the signup
 
@@ -108,6 +108,7 @@ npm i -D vite typescript wrangler @cloudflare/workers-types @types/three world-a
 - Lock the page edges: `overscroll-behavior: none` and the page colour on `html`,
   so nothing white shows past the top or bottom. Size the pinned hero in `svh`/`dvh`.
 - Keep remote cursors relative to a section, and clamp them, so they can't stretch the page.
+- Partners confirmed: [partners and prizes](references/partners-and-prizes.md). Load and frame rate: [performance](references/performance.md).
 
 ### 5. Test locally
 

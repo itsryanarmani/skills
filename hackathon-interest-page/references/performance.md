@@ -17,6 +17,9 @@ rows are medians of 5 runs on mobile emulation with the CPU slowed 4×. Forced l
   group, each object), then `await renderer.compileAsync(scene, camera)` before the first frame. Start any entrance
   animation's clock on the first rendered frame, not in the constructor, so the slices don't eat into it.
 - Load the 3D chunk after first paint, and fetch its data in parallel with the chunk, passing the promise in.
+- Never build or warm up a canvas world inside an IntersectionObserver or scroll callback. Start it in idle-time slices
+  about two screens ahead, and finish it at once only if the visitor arrives first. Worst phone frame at 20× CPU: 172 ms to 58 ms.
+- Keep `public/` to files the page references. It's copied into every deploy; leftovers from a rejected design added 297 KB.
 - Don't call `getBoundingClientRect` inside a render loop. Read it only while a pointer is over the canvas.
 - In scroll handlers, do every read before any write, and skip writes whose value hasn't changed.
 - Build for `es2022` with `modulePreload: { polyfill: false }`. Every es2022 browser supports modulepreload, so Vite's polyfill is dead weight.

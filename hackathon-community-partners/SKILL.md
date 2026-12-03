@@ -44,7 +44,7 @@ Do not offer cash per sign-up. It attracts low-quality sign-ups and no-shows.
 
 > Hi \<Organizer\>, \<Host\> and \<Co-host\> are hosting \<Event name\>, a hackathon on \<dates\> in \<city\> (\<format\>). The tracks fit your members: \<one track\>. Would \<Group\> share it? We can offer \<offer\>. Here is a ready-made post: \<link\>. Down to collab? - \<Name\>
 
-Attach a ready-made post. Give a short and a long version, one image, and the sign-up link with a tracking tag per group, such as `?ref=<group-slug>`.
+Attach a ready-made post ([hackathon-social-graphics](../hackathon-social-graphics/SKILL.md) makes it). Give a short and a long version, one image, and the sign-up link with a tracking tag per group, such as `?ref=<group-slug>`.
 
 ## Participant marketing plan
 

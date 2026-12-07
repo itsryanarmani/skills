@@ -20,20 +20,21 @@ P = "http.request.uri.path"
 LP = f"lower({P})"
 
 # Paths that machines must always reach: APIs, MCP, feeds, crawl metadata, webhooks.
-EXEMPT = (f'starts_with({P}, "/api/") or starts_with({P}, "/mcp") or starts_with({P}, "/.well-known/")'
-          f' or starts_with({P}, "/sitemap") or starts_with({P}, "/webhook") or starts_with({P}, "/feed")'
+EXEMPT = (f'starts_with({P}, "/api/") or {P} eq "/mcp" or starts_with({P}, "/mcp/") or starts_with({P}, "/.well-known/")'
+          f' or starts_with({P}, "/sitemap") or starts_with({P}, "/webhook") or {P} eq "/feed" or starts_with({P}, "/feed/")'
           f' or {P} in {{"/robots.txt" "/llms.txt" "/llms-full.txt" "/ai.txt" "/rss.xml" "/favicon.ico"}}')
 
+# Dotfile and tool folders. Each entry ends in "/" or names a dotfile, so a blog slug such as
+# "/guides/wp-admin-hardening" still reaches the app. "*.php" (below) covers wp-login.php and xmlrpc.php.
 SCAN_CONTAINS = ["/.env", "/.git/", "/.aws", "/.ds_store", "/.vscode", "/.svn", "/.idea", "/.ssh",
-                 "/.htaccess", "/.htpasswd", "/wp-admin", "/wp-login", "/wp-content", "/wp-includes",
-                 "/wp-json", "/wp-config", "/xmlrpc", "/phpmyadmin", "/phpunit", "/eval-stdin",
-                 "/config.json.bak", "/.terraform", "/docker-compose"]
+                 "/.htaccess", "/.htpasswd", "/.terraform", "/wp-admin/", "/wp-content/", "/wp-includes/",
+                 "/wp-json/", "/phpmyadmin/", "/phpunit/", "/docker-compose.y"]
 # Each prefix matches the exact path or the path plus "/", so a slug such as
 # "/telescopes" or "/wordpress-hosting" still reaches the app.
 SCAN_PREFIX = ["/cgi-bin", "/actuator", "/boaform", "/hnap1", "/server-status", "/telescope",
                "/_profiler", "/solr", "/jenkins", "/manager/html", "/wordpress", "/owa", "/ecp",
                "/remote/login", "/autodiscover", "/geoserver", "/console", "/_ignition", "/debug/default"]
-SCAN_SUFFIX = [".php", "/.git", ".sql", ".bak", ".old", ".swp", ".env", ".ini", ".log", ".asp", ".aspx", ".jsp", ".cgi"]
+SCAN_SUFFIX = ["/wp-admin", "/phpmyadmin", ".php", "/.git", ".sql", ".bak", ".old", ".swp", ".env", ".ini", ".log", ".asp", ".aspx", ".jsp", ".cgi"]
 
 RULE_SCANNERS = " or ".join(
     [f'{LP} contains "{s}"' for s in SCAN_CONTAINS]
@@ -163,10 +164,10 @@ def plan_custom(rules):
     return new, keep
 
 
-def plan_rl(rules):
+def plan_rl(rules, paused):
     desc = lambda r: r.get("description", "").lower()
     keep = [strip(r) for r in rules if not desc(r).startswith(TAG.lower())
-            and not any(s in desc(r) for s in REDUNDANT_IF_PAUSED)]
+            and not (paused and any(s in desc(r) for s in REDUNDANT_IF_PAUSED))]
     return keep  # Free plan allows one rule; keep a site-specific one if it exists.
 
 
@@ -184,7 +185,8 @@ def do_zone(z, apply):
     if len(new) > 5:
         log["error"] = "more than 5 custom rules; not changed"
         return log
-    rl_keep = plan_rl(rl_old)
+    paused = any(SEARCH_PAUSED in r.get("description", "").lower() for r in custom)
+    rl_keep = plan_rl(rl_old, paused)
     rl_new = rl_keep if rl_keep else [RATE_LIMIT]
     log["ratelimit"] = "kept site rule" if rl_keep else "auth rule"
     if not apply:
@@ -196,8 +198,12 @@ def do_zone(z, apply):
     d = call("PUT", f"/zones/{zid}/rulesets/phases/http_ratelimit/entrypoint", {"rules": rl_new})
     if not d.get("success") and rl_keep:
         log["ratelimit"] = f"error, site rule left as is: {d.get('errors')}"
+    elif not d.get("success") and not any("method" in str(e.get("message", "")).lower()
+                                          or "entitle" in str(e.get("message", "")).lower()
+                                          for e in d.get("errors") or []):
+        log["ratelimit"] = f"error, not changed: {d.get('errors')}"
     elif not d.get("success"):
-        # Some plans may reject the method field; retry with a path-only rule.
+        # The API refused the method field on this plan; retry with a path-only rule.
         alt = dict(RATE_LIMIT, expression=RL_EXPR.replace('http.request.method eq "POST" and ', ""),
                    ratelimit=dict(RATE_LIMIT["ratelimit"], requests_per_period=5))
         d2 = call("PUT", f"/zones/{zid}/rulesets/phases/http_ratelimit/entrypoint", {"rules": [alt]})

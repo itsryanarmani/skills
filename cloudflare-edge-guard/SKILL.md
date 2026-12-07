@@ -1,0 +1,138 @@
+---
+name: cloudflare-edge-guard
+description: Block scanner, scraper and bad-bot traffic at the Cloudflare edge before a Worker or origin runs, on a fleet of Free-plan zones. Merges scattered WAF custom rules into three standard rules, adds one auth rate-limit rule, turns on HTTPS-only and TLS 1.2, with a backup, a canary and a restore. Lists who each rule can block by mistake. Use when someone asks to "block .env / wp-login scanners", "challenge high-risk countries", "rate limit login", "cut Cloudflare cost from bots", or "apply WAF rules to all our zones".
+---
+
+# Cloudflare edge guard
+
+A request that the WAF blocks or challenges never starts a Worker. It costs no Worker
+request, no CPU time and no D1 read. So the cheapest bot is the one the edge stops.
+
+This skill applies one standard rule set to every zone in an account. It is written for
+the Free plan, where the limits are tight. The script is `scripts/edge_guard.py`.
+
+## Free-plan limits that shape the design
+
+- **5 custom rules per zone.** Agents that add one rule per incident fill the 5 slots
+  fast. Then a new protection does not fit. The script merges rules by action into 3
+  standard rules and keeps up to 2 slots for site-specific rules.
+- **1 rate-limit rule per zone.** The period is 10 seconds only. The action is Block only.
+  The block lasts 10 seconds. The counter is per IP and per data center. You cannot get
+  "5 per minute". The closest is "3 per 10 seconds".
+- **No custom block response.** A block shows the Cloudflare 403 page.
+- **No ASN, bot score or JA3 in analytics.** GraphQL refuses `clientAsn` on a Free zone.
+  You can still use `ip.src.asnum` in a rule expression.
+- **`regex matches` is not available.** Use `contains`, `starts_with`, `ends_with` and `in`.
+- **An expression has a size limit.** Keep each rule under about 4,000 characters. The
+  script prints each length with `show`.
+
+## The rule set
+
+| # | Action | What it matches |
+|---|---|---|
+| 1 | Block | Scanner paths (`/.env`, `/.git/`, `/wp-admin`, `/wp-login`, `/xmlrpc`, `/phpmyadmin`, `/cgi-bin/`, `/actuator`, `*.php`, `*.sql`, `*.bak` and more), `TRACE`/`TRACK`/`CONNECT`, and an empty `User-Agent` on page paths |
+| 2 | Block | Scanner and scraper user agents (`sqlmap`, `nuclei`, `zgrab`, `masscan`, `censys`, `semrushbot`, `mj12bot`, `bytespider` and more), a known fake browser UA, and generic HTTP clients (`python-requests`, `go-http-client`, `okhttp`) on page paths. Verified bots are exempt |
+| 3 | Managed Challenge | Countries `CN RU KP IR SG HK` and named scraper ASNs, on page paths only. Verified bots are exempt |
+| RL | Block 10 s | More than 3 `POST` requests in 10 s from one IP to `/login`, `/register`, `/signup`, `/sign-in`, `/forgot-password`, `/reset-password`, `/magic-link`, `/otp`, `/api/auth/*`, `/auth/*` |
+| Zone | Setting | Always Use HTTPS `on`, minimum TLS `1.2` |
+
+"Page paths" means every path except the machine paths: `/api/`, `/mcp`, `/.well-known/`,
+`/sitemap*`, `/webhook*`, `/feed*`, `robots.txt`, `llms.txt`, `ai.txt`, `rss.xml` and
+`favicon.ico`. Machines cannot solve a challenge, so these paths never get one.
+
+Change the country list from data, not from a list of "bad countries". Pull 24 hours of
+traffic that reached the app, grouped by country (see "Measure first"). Challenge a
+country only when it sends a large share of that traffic and you expect few real users
+from it.
+
+## Downsides: who can get blocked
+
+Read this table before you apply. Each row is a real way to block a real user.
+
+| Rule | Who it can hit | How the script limits it |
+|---|---|---|
+| Scanner paths | A site that serves a real path such as `/vendor/<slug>` or a page that ends in `.php` | Matches `/wp-admin`, `/wp-login` and similar, not `/wp-` or `/vendor/`. Check your routes before you add a prefix |
+| Empty user agent | An uptime monitor, a webhook sender or a health check that sends no UA | Machine paths are exempt. Check analytics for empty-UA traffic you want first |
+| Generic HTTP clients | Your own scripts, an integration, a partner that scrapes a page with `python-requests` | Machine paths are exempt. Give integrations an `/api/` route |
+| Country challenge | Real visitors from those countries see a short interstitial. A browser with JavaScript off, or a strict privacy setup, can fail it. Non-verified crawlers (a smaller search engine, a link preview bot) in those countries get no page | Verified bots and machine paths are exempt. Paid ads that target those countries land on a challenge |
+| Auth rate limit | Many users behind one IP (an office, a school, mobile carrier NAT) who all sign in within 10 s | Counts only `POST`. Page loads are not counted. The block lasts 10 s |
+| HTTPS-only | A client or webhook that only speaks plain HTTP | Very rare. HTTP now gets a 301 to HTTPS |
+| TLS 1.2 minimum | Very old devices (Android 4.3 and older, Windows XP browsers) | Under 0.1% of traffic on most sites |
+
+Do not turn these on with this skill. Each one has a larger downside than its saving:
+
+- **Bot Fight Mode.** On Free you cannot skip it for a path. It challenges API clients,
+  webhooks and MCP clients, and nothing can exempt them.
+- **Block AI bots.** It blocks the AI crawlers that GEO and AI-search visibility depend on.
+- **HSTS with preload.** Browsers keep the preload for months. A later HTTP need cannot be
+  undone in time. Plain HSTS without preload is fine to add on its own.
+- **A challenge on NL, DE, BE, FI or US.** These countries host the large cloud regions,
+  so they send a lot of bot traffic. They also send most of your real users.
+
+## Measure first, and measure the right thing
+
+Use `httpRequestsAdaptiveGroups` for the last 24 hours. Filter on `requestSource: "eyeball"`.
+
+`edgeWorkerCacheAPI` rows are the Worker's own Cache API reads and writes. They show an
+empty user agent, the country of the data center and paths like `/<buildId>/<hash>.fetch`.
+They are not billed requests and no WAF rule can stop them. If you forget the filter,
+they look like a large empty-UA bot that your rule fails to block.
+
+Useful splits, all on eyeball traffic:
+
+- `securityAction` shows what is already blocked or challenged.
+- With `securityAction: "unknown"`, group by `clientCountryName`, then `userAgent`, then
+  `clientRequestPath`.
+
+Compare before and after with the same query a week later. A blocked request still shows in
+analytics with `securityAction: "block"`. The saving is the drop in `unknown` eyeball
+requests that start the Worker.
+
+## Procedure
+
+1. **Get a narrow token.** It needs `Zone WAF Write`, `Zone Settings Write` and `Zone Read`
+   on all zones. Do not reuse a deploy token. See `cloudflare-agent-credentials` to mint it.
+2. **Back up every zone.**
+   `CF_TOKEN=... python3 -I scripts/edge_guard.py backup <dir>`
+   This saves both rule phases and both settings per zone. Keep the folder out of git.
+3. **Name the old rules to replace.** Put description substrings of the older rules in
+   `EDGE_GUARD_LEGACY`, separated by commas. The script keeps every rule it does not match.
+4. **Plan.** `python3 -I scripts/edge_guard.py plan` prints `old -> new` rule counts and
+   the kept rules for each zone. A zone that would need more than 5 rules is not changed.
+5. **Canary on two zones.** `apply zone-a.example,zone-b.example`. Pick one high-traffic
+   site and one site with a login.
+6. **Verify the canary with curl.** A browser UA gets 200 on `/`, `/robots.txt`,
+   `/sitemap.xml` and `GET /login`. HTTP gets 301. `/.env`, `/wp-login.php`, `/.git/config`,
+   an empty UA on `/` and `sqlmap` get 403. A request with an empty UA to `/api/...` reaches
+   the app. The fourth `POST /login` within 10 s gets 429. `--tls-max 1.1` fails.
+7. **Apply to all zones.** `apply` with no zone list.
+8. **Smoke-test every zone.** Request `/` and `/.env` on each one. Expect 200 (or a redirect)
+   and 403. For any other code, compare with the backup before you blame the rules. A 500 is
+   from the app, a DNS failure is from the zone, and a WAF block is a 403.
+9. **Undo.** `restore <dir> [zone,...]` puts back both phases and both settings.
+
+## Rule hygiene
+
+- Tag every rule you own. The script uses `EDGE_GUARD_TAG` (default `[edge-guard]`) and
+  replaces its own tagged rules on each run. A run is safe to repeat.
+- A `PUT` to a phase entrypoint replaces every rule in that phase. Always send the full
+  list. The script reads the rules first and sends back the ones it keeps.
+- Order: block rules first, then challenge rules.
+- When a feature is switched off at the edge (for example a search page blocked to save
+  cost), rules that only shaped traffic to it are dead weight. Name them in
+  `EDGE_GUARD_REDUNDANT_IF_PAUSED` and the script drops them on zones with the pause rule.
+
+## Cloudflare skill family
+
+| Stage | Skill |
+|---|---|
+| Get a token | `cloudflare-agent-credentials` |
+| Buy a domain, first deploy | `cloudflare-domain-launch`, `registrar-transfer-to-cloudflare` |
+| Deploy an app | `deploy-app-cloudflare`, `multi-site-deploy-optimization` |
+| Pull-request previews | `cloudflare-worker-previews` |
+| Protect the edge | `cloudflare-edge-guard` (this skill), `live-site-security-sweep` |
+| Find the cost | `cloudflare-cost-audit` |
+| Cut the cost in code | `cloudflare-worker-cost-cut` |
+
+Run the edge guard before a cost cut in code. It removes bot traffic first, so the code
+work then measures real users.

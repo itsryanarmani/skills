@@ -153,6 +153,9 @@ cut how often they start (fewer, larger Workers would share isolates, which is a
   A per-minute cron for every site was about 1% of CPU on this fleet (ESTIMATE).
   Measure before you spend a PR on it.
 
+- **Apply one standard edge rule set to every zone.** `cloudflare-edge-guard` merges the
+  scanner, bad-UA and country rules into three rules per zone and adds an auth rate limit.
+  Use it before the per-client rule below.
 - **Block a client by what it sends, on the Cloudflare edge, before the Worker runs.** Traffic was very
   concentrated: one IP with an empty `User-Agent` sent 43% of a site's requests and another 60% of a
   second site's. A zone custom rule `(http.user_agent eq "" and not starts_with(http.request.uri.path, "/api/"))`

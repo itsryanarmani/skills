@@ -28,14 +28,17 @@ SCAN_CONTAINS = ["/.env", "/.git/", "/.aws", "/.ds_store", "/.vscode", "/.svn", 
                  "/.htaccess", "/.htpasswd", "/wp-admin", "/wp-login", "/wp-content", "/wp-includes",
                  "/wp-json", "/wp-config", "/xmlrpc", "/phpmyadmin", "/phpunit", "/eval-stdin",
                  "/config.json.bak", "/.terraform", "/docker-compose"]
-SCAN_PREFIX = ["/cgi-bin/", "/actuator", "/boaform", "/hnap1", "/server-status", "/telescope",
-               "/_profiler", "/solr", "/jenkins", "/manager/html", "/wordpress", "/owa/", "/ecp/",
-               "/remote/login", "/autodiscover", "/geoserver", "/console/", "/_ignition", "/debug/default"]
+# Each prefix matches the exact path or the path plus "/", so a slug such as
+# "/telescopes" or "/wordpress-hosting" still reaches the app.
+SCAN_PREFIX = ["/cgi-bin", "/actuator", "/boaform", "/hnap1", "/server-status", "/telescope",
+               "/_profiler", "/solr", "/jenkins", "/manager/html", "/wordpress", "/owa", "/ecp",
+               "/remote/login", "/autodiscover", "/geoserver", "/console", "/_ignition", "/debug/default"]
 SCAN_SUFFIX = [".php", "/.git", ".sql", ".bak", ".old", ".swp", ".env", ".ini", ".log", ".asp", ".aspx", ".jsp", ".cgi"]
 
 RULE_SCANNERS = " or ".join(
     [f'{LP} contains "{s}"' for s in SCAN_CONTAINS]
-    + [f'starts_with({LP}, "{s}")' for s in SCAN_PREFIX]
+    + [f'{LP} in {{' + " ".join(f'"{s}"' for s in SCAN_PREFIX) + '}']
+    + [f'starts_with({LP}, "{s}/")' for s in SCAN_PREFIX]
     + [f'ends_with({LP}, "{s}")' for s in SCAN_SUFFIX]
     + ['http.request.method in {"TRACE" "TRACK" "CONNECT"}']
     + [f'(http.user_agent eq "" and not ({EXEMPT}))'])
@@ -52,9 +55,11 @@ RULE_BADBOTS = (
     + ' or http.user_agent eq "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"'
     + " or ip.src.asnum eq 199457"
     + " or ((" + " or ".join(f'{UA} contains "{u}"' for u in CLIENT_UA) + f") and not ({EXEMPT}))"
-    + ") and not cf.client.bot)"
-    + f' or ({UA} contains "meta-webindexer" and (starts_with({P}, "/compare/") or {P} eq "/login"'
-    + f' or starts_with({P}, "/claim/") or starts_with({P}, "/suggest-edit/")))')
+    + ") and not cf.client.bot)")
+# Optional site-wide extra block expression, for example a verified crawler on costly pages.
+EXTRA_BLOCK = os.environ.get("EDGE_GUARD_EXTRA_BLOCK", "").strip()
+if EXTRA_BLOCK:
+    RULE_BADBOTS += f" or ({EXTRA_BLOCK})"
 
 RISK_COUNTRIES = ["CN", "RU", "KP", "IR", "SG", "HK"]
 SCRAPER_ASNS = [214483, 62610]
@@ -98,7 +103,12 @@ def call(method, path, body=None):
     try:
         return json.load(urllib.request.urlopen(r, timeout=60))
     except urllib.error.HTTPError as e:
-        return json.load(e)
+        try:
+            return json.load(e)
+        except ValueError:
+            return {"success": False, "errors": [{"code": e.code, "message": "http error"}]}
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return {"success": False, "errors": [{"code": 0, "message": str(e)}]}
 
 
 def zones(filter_=None):
@@ -115,9 +125,18 @@ def zones(filter_=None):
     return sorted(out, key=lambda z: z["name"])
 
 
+class ReadError(Exception):
+    pass
+
+
 def entry(zid, phase):
+    """Rules in a phase. [] only when the phase has no entrypoint yet; raise on any other failure."""
     d = call("GET", f"/zones/{zid}/rulesets/phases/{phase}/entrypoint")
-    return d["result"].get("rules", []) if d.get("success") else []
+    if d.get("success"):
+        return d["result"].get("rules", [])
+    if any(e.get("code") == 10003 for e in d.get("errors") or []):
+        return []
+    raise ReadError(f"{phase}: {d.get('errors')}")
 
 
 def strip(r):
@@ -136,9 +155,11 @@ def plan_custom(rules):
         if paused and any(s in d for s in REDUNDANT_IF_PAUSED):
             continue
         keep.append(strip(r))
+    # A skip rule only skips the rules after it, so allowlists stay first.
+    skips = [r for r in keep if r["action"] == "skip"]
     blocks = [r for r in keep if r["action"] == "block"]
-    others = [r for r in keep if r["action"] != "block"]
-    new = STANDARD[:2] + blocks + STANDARD[2:] + others
+    others = [r for r in keep if r["action"] not in ("skip", "block")]
+    new = skips + STANDARD[:2] + blocks + STANDARD[2:] + others
     return new, keep
 
 
@@ -152,13 +173,18 @@ def plan_rl(rules):
 def do_zone(z, apply):
     zid, name = z["id"], z["name"]
     log = {"zone": name}
-    custom = entry(zid, "http_request_firewall_custom")
+    try:
+        custom = entry(zid, "http_request_firewall_custom")
+        rl_old = entry(zid, "http_ratelimit")
+    except ReadError as e:
+        log["error"] = f"read failed, zone not changed: {e}"
+        return log
     new, kept = plan_custom(custom)
     log["custom"] = f"{len(custom)} -> {len(new)} (kept {[r.get('description','')[:50] for r in kept]})"
     if len(new) > 5:
         log["error"] = "more than 5 custom rules; not changed"
         return log
-    rl_keep = plan_rl(entry(zid, "http_ratelimit"))
+    rl_keep = plan_rl(rl_old)
     rl_new = rl_keep if rl_keep else [RATE_LIMIT]
     log["ratelimit"] = "kept site rule" if rl_keep else "auth rule"
     if not apply:
@@ -168,8 +194,10 @@ def do_zone(z, apply):
         log["error"] = f"custom: {d.get('errors')}"
         return log
     d = call("PUT", f"/zones/{zid}/rulesets/phases/http_ratelimit/entrypoint", {"rules": rl_new})
-    if not d.get("success"):
-        # Free plan may reject the method field; retry with a path-only rule.
+    if not d.get("success") and rl_keep:
+        log["ratelimit"] = f"error, site rule left as is: {d.get('errors')}"
+    elif not d.get("success"):
+        # Some plans may reject the method field; retry with a path-only rule.
         alt = dict(RATE_LIMIT, expression=RL_EXPR.replace('http.request.method eq "POST" and ', ""),
                    ratelimit=dict(RATE_LIMIT["ratelimit"], requests_per_period=5))
         d2 = call("PUT", f"/zones/{zid}/rulesets/phases/http_ratelimit/entrypoint", {"rules": [alt]})
@@ -182,12 +210,20 @@ def do_zone(z, apply):
 
 
 def backup(dirpath):
-    p = pathlib.Path(dirpath); p.mkdir(parents=True, exist_ok=True)
+    p = pathlib.Path(dirpath)
+    if p.exists() and any(p.iterdir()):
+        sys.exit(f"{p} is not empty; pick a new folder so the old backup survives")
+    p.mkdir(parents=True, exist_ok=True)
     def one(z):
         out = {"zone": z["name"], "id": z["id"]}
         for ph in ("http_request_firewall_custom", "http_ratelimit"):
             out[ph] = [strip(r) for r in entry(z["id"], ph)]
-        out["settings"] = {k: call("GET", f"/zones/{z['id']}/settings/{k}")["result"]["value"] for k in SETTINGS}
+        out["settings"] = {}
+        for k in SETTINGS:
+            d = call("GET", f"/zones/{z['id']}/settings/{k}")
+            if not d.get("success"):
+                raise ReadError(f"{z['name']} setting {k}: {d.get('errors')}")
+            out["settings"][k] = d["result"]["value"]
         (p / f"{z['name']}.json").write_text(json.dumps(out, indent=1))
         return z["name"]
     with cf.ThreadPoolExecutor(6) as ex:
@@ -199,13 +235,16 @@ def restore(dirpath, filter_):
     for z in zones(filter_):
         f = pathlib.Path(dirpath) / f"{z['name']}.json"
         if not f.exists():
+            print(z["name"], "no backup file, skipped")
             continue
         b = json.loads(f.read_text())
         for ph in ("http_request_firewall_custom", "http_ratelimit"):
             d = call("PUT", f"/zones/{z['id']}/rulesets/phases/{ph}/entrypoint", {"rules": b[ph]})
             print(z["name"], ph, d.get("success"), d.get("errors") or "")
         for k, v in b["settings"].items():
-            call("PATCH", f"/zones/{z['id']}/settings/{k}", {"value": v})
+            d = call("PATCH", f"/zones/{z['id']}/settings/{k}", {"value": v})
+            if not d.get("success"):
+                print(z["name"], k, "restore failed", d.get("errors"))
 
 
 if __name__ == "__main__":

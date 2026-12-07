@@ -22,6 +22,10 @@ the Free plan, where the limits are tight. The script is `scripts/edge_guard.py`
 - **No custom block response.** A block shows the Cloudflare 403 page.
 - **No ASN, bot score or JA3 in analytics.** GraphQL refuses `clientAsn` on a Free zone.
   You can still use `ip.src.asnum` in a rule expression.
+- **The Cloudflare docs list only path and verified-bot fields for Free rate limits.** In
+  practice the API accepted `http.request.method` on Free zones in December 2026. Eight GETs
+  to `/login` passed and the fourth POST got 429. Test it on your canary. The script falls
+  back to a path-only rule if the API refuses it.
 - **`regex matches` is not available.** Use `contains`, `starts_with`, `ends_with` and `in`.
 - **An expression has a size limit.** Keep each rule under about 4,000 characters. The
   script prints each length with `show`.
@@ -51,11 +55,11 @@ Read this table before you apply. Each row is a real way to block a real user.
 
 | Rule | Who it can hit | How the script limits it |
 |---|---|---|
-| Scanner paths | A site that serves a real path such as `/vendor/<slug>` or a page that ends in `.php` | Matches `/wp-admin`, `/wp-login` and similar, not `/wp-` or `/vendor/`. Check your routes before you add a prefix |
+| Scanner paths | A site that serves a real path such as `/solr/<slug>`, `/console` or a page that ends in `.php` or `.log` | A prefix matches a whole path segment, so `/telescopes` and `/wordpress-hosting` still pass. Matches `/wp-admin`, `/wp-login` and similar, not `/wp-` or `/vendor/`. Check your routes before you add a prefix |
 | Empty user agent | An uptime monitor, a webhook sender or a health check that sends no UA | Machine paths are exempt. Check analytics for empty-UA traffic you want first |
-| Generic HTTP clients | Your own scripts, an integration, a partner that scrapes a page with `python-requests` | Machine paths are exempt. Give integrations an `/api/` route |
+| Generic HTTP clients | Your own scripts, an integration, a partner that scrapes a page with `python-requests`, and link-preview or unfurl fetchers that use a stock client and are not verified bots | Machine paths are exempt. Give integrations an `/api/` route. Check previews in the chat tools your users share links in |
 | Country challenge | Real visitors from those countries see a short interstitial. A browser with JavaScript off, or a strict privacy setup, can fail it. Non-verified crawlers (a smaller search engine, a link preview bot) in those countries get no page | Verified bots and machine paths are exempt. Paid ads that target those countries land on a challenge |
-| Auth rate limit | Many users behind one IP (an office, a school, mobile carrier NAT) who all sign in within 10 s | Counts only `POST`. Page loads are not counted. The block lasts 10 s |
+| Auth rate limit | Many users behind one IP (an office, a school, mobile carrier NAT) who all sign in within 10 s. A client that POSTs to `/api/auth/*` often, such as a session refresh | Counts only `POST`. Page loads are not counted. The block lasts 10 s. If your plan refuses the method field, the script falls back to a path-only rule at 5 per 10 s, which also counts page loads |
 | HTTPS-only | A client or webhook that only speaks plain HTTP | Very rare. HTTP now gets a 301 to HTTPS |
 | TLS 1.2 minimum | Very old devices (Android 4.3 and older, Windows XP browsers) | Under 0.1% of traffic on most sites |
 
@@ -112,6 +116,14 @@ requests that start the Worker.
 9. **Undo.** `restore <dir> [zone,...]` puts back both phases and both settings.
 
 ## Rule hygiene
+
+- Set `EDGE_GUARD_EXTRA_BLOCK` to one extra expression that rule 2 adds with `or`. Use it for a
+  fleet-specific block, for example a verified crawler on costly pages. That part is not
+  exempt for verified bots.
+- Keep allowlists as `skip` rules. The script keeps them first and in their order, because a
+  skip rule only skips the rules after it.
+- A failed read of a zone stops the script for that zone. It never treats a failed read as
+  "no rules", so it cannot wipe a zone. `backup` refuses a folder that is not empty.
 
 - Tag every rule you own. The script uses `EDGE_GUARD_TAG` (default `[edge-guard]`) and
   replaces its own tagged rules on each run. A run is safe to repeat.

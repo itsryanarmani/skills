@@ -56,7 +56,9 @@ RULE_BADBOTS = (
     + ' or http.user_agent eq "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"'
     + " or ip.src.asnum eq 199457"
     + " or ((" + " or ".join(f'{UA} contains "{u}"' for u in CLIENT_UA) + f") and not ({EXEMPT}))"
-    + ") and not cf.client.bot)")
+    # Cloudflare verifies some SEO crawlers (DataForSeoBot, SemrushBot, MJ12bot). They are on the
+    # list on purpose, so only verified bots outside that category keep their exemption.
+    + ') and not (cf.client.bot and cf.verified_bot_category ne "Search Engine Optimization"))')
 # Optional site-wide extra block expression, for example a verified crawler on costly pages.
 EXTRA_BLOCK = os.environ.get("EDGE_GUARD_EXTRA_BLOCK", "").strip()
 if EXTRA_BLOCK:

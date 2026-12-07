@@ -123,6 +123,11 @@ requests that start the Worker.
 - Set `EDGE_GUARD_EXTRA_BLOCK` to one extra expression that rule 2 adds with `or`. Use it for a
   fleet-specific block, for example a verified crawler on costly pages. That part is not
   exempt for verified bots.
+- `EDGE_GUARD_EXTRA_CHALLENGE` adds an expression to the managed-challenge rule (rule 3) with `or`.
+  Use it for pages that robots.txt disallows and that carry `noindex`, such as `/login` or
+  `/claim/`. It fits zones whose 5 rule slots are full. Write the bot and method conditions
+  yourself, for example `http.request.method eq "GET" and not cf.client.bot`. Challenge only
+  GET: a POST without a clearance cookie cannot pass the challenge.
 - Keep allowlists as `skip` rules. The script keeps them first and in their order, because a
   skip rule only skips the rules after it.
 - A failed read of a zone stops the script for that zone. It never treats a failed read as

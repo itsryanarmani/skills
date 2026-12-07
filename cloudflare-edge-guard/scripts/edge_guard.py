@@ -69,6 +69,11 @@ SCRAPER_ASNS = [214483, 62610]
 RULE_RISK = ("(ip.src.country in {" + " ".join(f'"{c}"' for c in RISK_COUNTRIES) + "}"
              " or ip.src.asnum in {" + " ".join(map(str, SCRAPER_ASNS)) + "})"
              f" and not cf.client.bot and not ({EXEMPT})")
+# Optional extra challenge expression, for example robots-disallowed noindex pages. The caller
+# writes its own bot and method conditions; it is ORed in as is.
+EXTRA_CHALLENGE = os.environ.get("EDGE_GUARD_EXTRA_CHALLENGE", "").strip()
+if EXTRA_CHALLENGE:
+    RULE_RISK = f"({RULE_RISK}) or ({EXTRA_CHALLENGE})"
 
 STANDARD = [
     {"action": "block", "description": f"{TAG} Block scanner paths, bad methods, empty UA on pages",

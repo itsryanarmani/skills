@@ -37,7 +37,7 @@ the Free plan, where the limits are tight. The script is `scripts/edge_guard.py`
 |---|---|---|
 | 1 | Block | Scanner paths (`/.env`, `/.git/`, `/wp-admin/`, `/wp-content/`, `/phpmyadmin/`, `/cgi-bin/`, `/actuator/`, and paths that end in `.php`, `.sql`, `.bak`, `.log`, `.asp`, `.aspx`, `.jsp`, `.cgi` and more), `TRACE`/`TRACK`/`CONNECT`, and an empty `User-Agent` on page paths |
 | 2 | Block | Scanner and scraper user agents (`sqlmap`, `nuclei`, `zgrab`, `masscan`, `censys`, `semrushbot`, `mj12bot`, `bytespider` and more), a known fake browser UA, every request from AS199457 (a hosting network; all paths, APIs included), and generic HTTP clients (`python-requests`, `go-http-client`, `okhttp`) on page paths. Verified bots are exempt, except the "Search Engine Optimization" category: Cloudflare verifies DataForSeoBot, SemrushBot and MJ12bot, so without that exception the rule names them and lets them through |
-| 3 | Managed Challenge | Countries `CN RU KP IR SG HK` and hosting ASNs AS214483 and AS62610 that sent scrapers, on page paths only. Verified bots are exempt |
+| 3 | Managed Challenge | Countries `CN RU KP IR SG HK` and hosting ASNs AS214483 and AS62610 that sent scrapers, on page paths only. Verified bots are exempt. Plus the optional `EDGE_GUARD_EXTRA_CHALLENGE` paths |
 | RL | Block 10 s | More than 3 `POST` requests in 10 s from one IP to `/login`, `/register`, `/signup`, `/sign-in`, `/forgot-password`, `/reset-password`, `/magic-link`, `/otp`, `/api/auth/*`, `/auth/*` |
 | Zone | Setting | Always Use HTTPS `on`, minimum TLS `1.2` |
 
@@ -123,6 +123,15 @@ requests that start the Worker.
 - Set `EDGE_GUARD_EXTRA_BLOCK` to one extra expression that rule 2 adds with `or`. Use it for a
   fleet-specific block, for example a verified crawler on costly pages. That part is not
   exempt for verified bots.
+- `EDGE_GUARD_EXTRA_CHALLENGE` adds an expression to the managed-challenge rule (rule 3) with `or`.
+  Use it for pages that robots.txt disallows, such as `/login` or `/claim/`. It fits zones
+  whose 5 rule slots are full. The script excludes the machine paths. Write the bot and method
+  conditions yourself, for example `http.request.method eq "GET" and not cf.client.bot`.
+  Match on `lower(http.request.uri.path)`. Keep it to GET: a browser cannot complete a
+  challenge on a POST, so a form posted from an unchallenged page would fail. A browser that
+  passed the GET challenge has the clearance cookie, so its form POST goes through.
+  With it set, the canary GET of those paths returns the challenge (`cf-mitigated: challenge`),
+  not 200. Real visitors in any country see a short check page on those paths.
 - Keep allowlists as `skip` rules. The script keeps them first and in their order, because a
   skip rule only skips the rules after it.
 - A failed read of a zone stops the script for that zone. It never treats a failed read as

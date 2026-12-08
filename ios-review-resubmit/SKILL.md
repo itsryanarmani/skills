@@ -24,7 +24,8 @@ Use short plain sentences. Name the exact build.
 
 ## 2. Record the device
 
-`devicectl` screen recording is not supported on every phone. Use a CoreMediaIO
+`xcrun devicectl device capture screen-record` can fail with "capability not
+supported by this device". If so, use a CoreMediaIO
 capture of the USB screen instead: an `AVCaptureSession` on the muxed device,
 after you set `kCMIOHardwarePropertyAllowScreenCaptureDevices`.
 
@@ -45,8 +46,10 @@ Encode with `ffmpeg -vf scale=720:-2 -c:v libx264 -crf 28 -pix_fmt yuv420p
 
 ## 3. Host the video
 
-Apple needs a link it can open without a login. Use a public object bucket and
-test the link with `curl -I` (expect 200). Never put private screens in it.
+A public link in the Notes is one option. You can also attach the file in App
+Review Information or in a Resolution Center reply. For a link, use a public
+object bucket and test it with `curl -I` (expect 200). Never put private
+screens in the video.
 
 ## 4. Swap the build in App Store Connect
 
@@ -71,5 +74,6 @@ reversible.
 
 ## 6. Watch the result
 
-Poll `appStoreState` with the read-only API. Do not edit metadata while the
-state is `WAITING_FOR_REVIEW`: it can send the app back to the queue.
+Poll `appStoreState` with the read-only API. Do not change screenshots, the build or the
+notes while the state is `WAITING_FOR_REVIEW`: it can send the app back to the
+queue.

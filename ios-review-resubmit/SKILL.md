@@ -5,13 +5,16 @@ description: "Use when Apple rejects an iOS app under Guideline 2.1 Information 
 
 # Answer a 2.1 Information Needed rejection
 
-A 2.1 rejection is usually not a code bug. Apple wants facts in the App Review
-Notes and a screen recording from a physical device. Fix the notes, attach a new
+A 2.1 Information Needed rejection is often not a code bug. Read Apple's message
+first. If it names a crash or a bug, fix the code. If it asks for facts, Apple
+wants them in the App Review Notes, with a screen recording from a physical
+device. Fix the notes, attach a new
 build only if the code changed, and resubmit.
 
 ## 1. Write the notes
 
-Put these six items in the Notes field, in this order:
+Answer every item Apple's message names. This list came from one rejection, so
+treat it as an example. Put these six items in the Notes field, in this order:
 
 1. A link to a screen recording made on a physical device.
 2. The purpose and audience of the app.
@@ -53,8 +56,8 @@ screens in the video.
 
 ## 4. Swap the build in App Store Connect
 
-This run used the browser, because the owner asked for it. The API has calls
-for build, notes and submission, but this run did not test them.
+Browser path. The API has calls for build, notes and submission, but this run
+did not test them.
 
 1. Paste the notes. Save.
 2. In Build, click the red minus to remove the old build. A rejected version
@@ -70,15 +73,17 @@ for build, notes and submission, but this run did not test them.
 
 "Unable to Add for Review" can list region items, such as a China mainland
 Security Assessment or an AIGC declaration. If you do not serve that region,
-remove it in Pricing and Availability, Manage Availability. The change is
-reversible.
+remove it in Pricing and Availability, Manage Availability. First confirm that
+the app does not serve that region and that the owner accepts the change. The
+change can be reversed, but removing a storefront changes where the app sells.
 
 ## 6. Watch the result
 
-Poll `appStoreState` with the read-only API. It returned `WAITING_FOR_REVIEW`
-and later `READY_FOR_SALE` in this run. Apple may replace this field with
-`appVersionState`, which can use other names. If a poll never ends, check the
-field in Apple's docs.
+Poll with the read-only API. Request both `appStoreState` and `appVersionState`
+on the version. In this run both returned values: `READY_FOR_SALE` and
+`READY_FOR_DISTRIBUTION` for the same released version. The newer field uses
+other names, so a loop that waits for one name never ends on the other. Prefer
+`appVersionState`, and match both names.
 
 Do not change screenshots, the build or the notes while the state is
 `WAITING_FOR_REVIEW`. A change may put the app back in the queue. This run did

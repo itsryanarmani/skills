@@ -9,14 +9,16 @@ A 2.1 Information Needed rejection is often not a code bug. Read Apple's message
 first. If it names a crash or a bug, fix the code. If it asks for facts, give
 them in the App Review Notes. The rejection in this run also asked for a screen
 recording from a physical device. Fix the notes, attach a new build only if the
-code changed, and resubmit.
+code changed, and resubmit. If the build does not change, skip steps 2 to 4 of
+section 4.
 
 ## 1. Write the notes
 
 Answer every item Apple's message names. This list came from one rejection, so
 treat it as an example. Put these six items in the Notes field, in this order:
 
-1. A link to a screen recording made on a physical device.
+1. A link to a screen recording made on a physical device, or a note that you
+   attached the file (see section 3).
 2. The purpose and audience of the app.
 3. How to use it, with a demo account if sign-in exists.
 4. External services, such as maps, payments or analytics.
@@ -52,8 +54,9 @@ Encode with `ffmpeg -vf scale=720:-2 -c:v libx264 -crf 28 -pix_fmt yuv420p
 A public link in the Notes is one option. You can also attach the file in App
 Review Information or in a Resolution Center reply. For a link, use a public
 object bucket and test it with `curl -I` (expect 200). Never put private
-screens in the video. After approval, remove the video or make the bucket
-private. A public link has no end date.
+screens in the video. After approval, delete the video object. Use a
+bucket that holds only review videos, so that you never expose other files. A
+public link has no end date.
 
 ## 4. Swap the build in App Store Connect
 

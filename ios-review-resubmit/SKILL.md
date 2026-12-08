@@ -1,6 +1,6 @@
 ---
 name: ios-review-resubmit
-description: "Use when Apple rejects an iOS app under Guideline 2.1 Information Needed, or when you must record a physical iPhone and resubmit through App Store Connect. Covers the six-item notes checklist, a USB screen recording that does not break WebDriverAgent, public hosting of the video, the build swap, export compliance, and region blockers."
+description: "Use when Apple rejects an iOS app under Guideline 2.1 Information Needed, when you must record a physical iPhone and resubmit through App Store Connect, or when you ship an Apple app and must confirm it is live. Covers the six-item notes checklist, a USB screen recording that does not break WebDriverAgent, public hosting of the video, the build swap, export compliance, region blockers, per-storefront live checks, screenshots, and traps after approval."
 ---
 
 # Answer a 2.1 Information Needed rejection
@@ -76,4 +76,51 @@ reversible.
 
 Poll `appStoreState` with the read-only API. Do not change screenshots, the build or the
 notes while the state is `WAITING_FOR_REVIEW`: it can send the app back to the
-queue.
+queue. A background poller dies at its time limit. Use a recurring job, or check
+by hand.
+
+## 7. Confirm it is live
+
+`PENDING_DEVELOPER_RELEASE` means Apple approved it and waits for you (manual
+release). `READY_FOR_SALE` means it is released. Neither means a customer can
+install it yet.
+
+Check each storefront with the public lookup:
+
+```sh
+curl -s "https://itunes.apple.com/lookup?id=<appId>&country=ca"
+```
+
+`resultCount` of 1 means it is live there. Expect a delay of minutes to hours
+after `READY_FOR_SALE`. `apps.apple.com/<cc>/app/id<appId>` can return 404 until
+then. One storefront can show it while another still shows nothing. Report each
+one you checked. Do not say "live everywhere".
+
+## 8. Plan the screenshots before the first submission
+
+You cannot change the screenshots of a released version without a new version.
+Make them before you submit.
+
+- Cut frames from the device recording (`ffmpeg -vf fps=1/2`). A recording
+  already has the right pixel size, so you need no simulator.
+- Pick one frame per feature. Check each against the tab it should show.
+- Patch any AssistiveTouch dot out of the frame.
+- Compose with Pillow: a bezel, a gradient and a short headline.
+- Keep the files in a scratch folder, never in the repo.
+
+## 9. Traps that appear after approval
+
+- **A data change can break the build.** A bundled catalog script that accepts
+  only one data licence fails as soon as the data repo adds rows from another
+  source. The app then cannot build from `main`. Run the catalog build check in
+  CI, and decide the licence rule before you merge new data.
+- **`UNUserNotificationCenter` holds its delegate weakly.** Keep the delegate in
+  a `static let`, or the foreground banner never shows.
+- **A local reminder outlives the item.** Remove the pending request when the
+  user removes the item.
+- **Each extra target needs its own bundle ID.** App Clip, Watch, iMessage, Mac
+  and TV targets do not share the main one. Plan them as separate pull requests,
+  one per target, so the review stays small.
+- **`browser-personal` can fail** with "Unknown option --session". The `browse`
+  CLI needs a connected tab. Check `browse tabs` first. If it lists none, say so
+  and use the read-only API.

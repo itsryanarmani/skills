@@ -53,11 +53,12 @@ screens in the video.
 
 ## 4. Swap the build in App Store Connect
 
-Use the browser. The API cannot do these steps.
+This run used the browser, because the owner asked for it. The API has calls
+for build, notes and submission, but this run did not test them.
 
 1. Paste the notes. Save.
-2. In Build, click the red minus to remove the old build. Apple says to do this
-   when a newer build exists.
+2. In Build, click the red minus to remove the old build. A rejected version
+   keeps its old build until you do.
 3. Add Build, choose the new build, Done.
 4. Open Manage on the compliance warning. If the app does no encryption of its
    own, choose "None of the algorithms". Set
@@ -74,10 +75,15 @@ reversible.
 
 ## 6. Watch the result
 
-Poll `appStoreState` with the read-only API. Do not change screenshots, the build or the
-notes while the state is `WAITING_FOR_REVIEW`: it can send the app back to the
-queue. A background poller dies at its time limit. Use a recurring job, or check
-by hand.
+Poll `appStoreState` with the read-only API. It returned `WAITING_FOR_REVIEW`
+and later `READY_FOR_SALE` in this run. Apple may replace this field with
+`appVersionState`, which can use other names. If a poll never ends, check the
+field in Apple's docs.
+
+Do not change screenshots, the build or the notes while the state is
+`WAITING_FOR_REVIEW`. A change may put the app back in the queue. This run did
+not test that. A background poller dies at its time limit. Use a recurring job,
+or check by hand.
 
 ## 7. Confirm it is live
 
@@ -101,8 +107,10 @@ one you checked. Do not say "live everywhere".
 You cannot change the screenshots of a released version without a new version.
 Make them before you submit.
 
-- Cut frames from the device recording (`ffmpeg -vf fps=1/2`). A recording
-  already has the right pixel size, so you need no simulator.
+- Cut frames from the raw device recording (`ffmpeg -vf fps=1/2`), not from the
+  720 px upload copy. The raw capture has the full device size, so you need no
+  simulator. Check that size, and the size after you add a bezel, against the
+  screenshot sizes App Store Connect accepts.
 - Pick one frame per feature. Check each against the tab it should show.
 - Patch any AssistiveTouch dot out of the frame.
 - Compose with Pillow: a bezel, a gradient and a short headline.
@@ -110,17 +118,17 @@ Make them before you submit.
 
 ## 9. Traps that appear after approval
 
-- **A data change can break the build.** A bundled catalog script that accepts
-  only one data licence fails as soon as the data repo adds rows from another
-  source. The app then cannot build from `main`. Run the catalog build check in
-  CI, and decide the licence rule before you merge new data.
+- **A data change can break the build.** If the app bundles data and a script
+  checks its licence, new rows from another source can fail that script. The
+  app then cannot build from `main`. Run the bundle build check in CI. Decide
+  the licence rule before you merge new data.
 - **`UNUserNotificationCenter` holds its delegate weakly.** Keep the delegate in
   a `static let`, or the foreground banner never shows.
 - **A local reminder outlives the item.** Remove the pending request when the
   user removes the item.
-- **Each extra target needs its own bundle ID.** App Clip, Watch, iMessage, Mac
-  and TV targets do not share the main one. Plan them as separate pull requests,
-  one per target, so the review stays small.
-- **`browser-personal` can fail** with "Unknown option --session". The `browse`
-  CLI needs a connected tab. Check `browse tabs` first. If it lists none, say so
-  and use the read-only API.
+- **Extra targets need their own bundle IDs.** An App Clip, a Watch app and an
+  iMessage extension each have one. Mac and TV apps may share the iOS ID through
+  universal purchase. This run did not test that. Plan one pull request per
+  target, so each review stays small.
+- **A browser tool can have no tab.** Before you rely on one, list its tabs. If
+  none is connected, say so, and use the read-only API for the check.

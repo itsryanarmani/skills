@@ -6,10 +6,10 @@ description: "Use when Apple rejects an iOS app under Guideline 2.1 Information 
 # Answer a 2.1 Information Needed rejection
 
 A 2.1 Information Needed rejection is often not a code bug. Read Apple's message
-first. If it names a crash or a bug, fix the code. If it asks for facts, Apple
-wants them in the App Review Notes, with a screen recording from a physical
-device. Fix the notes, attach a new
-build only if the code changed, and resubmit.
+first. If it names a crash or a bug, fix the code. If it asks for facts, give
+them in the App Review Notes. The rejection in this run also asked for a screen
+recording from a physical device. Fix the notes, attach a new build only if the
+code changed, and resubmit.
 
 ## 1. Write the notes
 
@@ -52,7 +52,8 @@ Encode with `ffmpeg -vf scale=720:-2 -c:v libx264 -crf 28 -pix_fmt yuv420p
 A public link in the Notes is one option. You can also attach the file in App
 Review Information or in a Resolution Center reply. For a link, use a public
 object bucket and test it with `curl -I` (expect 200). Never put private
-screens in the video.
+screens in the video. After approval, remove the video or make the bucket
+private. A public link has no end date.
 
 ## 4. Swap the build in App Store Connect
 
@@ -93,8 +94,8 @@ or check by hand.
 ## 7. Confirm it is live
 
 `PENDING_DEVELOPER_RELEASE` means Apple approved it and waits for you (manual
-release). `READY_FOR_SALE` means it is released. Neither means a customer can
-install it yet.
+release). `READY_FOR_SALE` (`READY_FOR_DISTRIBUTION` in `appVersionState`)
+means it is released. Neither means a customer can install it yet.
 
 Check each storefront with the public lookup:
 
@@ -103,7 +104,7 @@ curl -s "https://itunes.apple.com/lookup?id=<appId>&country=ca"
 ```
 
 `resultCount` of 1 means it is live there. Expect a delay of minutes to hours
-after `READY_FOR_SALE`. `apps.apple.com/<cc>/app/id<appId>` can return 404 until
+after release. `apps.apple.com/<cc>/app/id<appId>` can return 404 until
 then. One storefront can show it while another still shows nothing. Report each
 one you checked. Do not say "live everywhere".
 

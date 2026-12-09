@@ -45,7 +45,8 @@ a length from the words around it:
 
 ```bash
 python3 scripts/pace.py in.mov words.json --table gaps.txt > cuts.txt   # read gaps.txt
-# write beats.json: {"hold": [63.9, 95.0], "cut": [[118.6, 122.45]]}  (seconds in a pause, or gap ids)
+# write beats.json: {"hold": [63.9, 95.0], "cut": [[118.6, 122.45]]}  (seconds inside a pause;
+#   "hold_ids": [12] takes ids from gaps.txt instead; a time in no pause prints a warning)
 python3 scripts/pace.py in.mov words.json --beats beats.json > cuts.txt
 bash scripts/tidy.sh in.mov out.mp4 --gap 30 $(cat cuts.txt)              # --gap 30: pace.py owns pauses
 ```

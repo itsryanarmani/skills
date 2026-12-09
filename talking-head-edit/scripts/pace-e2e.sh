@@ -14,6 +14,7 @@ cd "$work"
 # pauses: 1.2 s hesitation after "show you", 2.0 s sentence end after "new", 2.0 s hold after "time"
 say -o s.aiff 'Today I want to show you [[slnc 1200]] something new. [[slnc 2000]] It saves you time. [[slnc 2000]] And it costs nothing at all.'
 ffmpeg -loglevel error -y -i s.aiff -ar 48000 -ac 1 -af volume=-10dB speech.wav
+command -v whisper >/dev/null || { echo "pace-e2e: needs Python whisper on PATH (pip install openai-whisper)" >&2; exit 2; }
 asr() { whisper "$1" --model base.en --language en --word_timestamps True --output_format json \
           --output_dir "$2" --verbose False >/dev/null 2>&1; }
 asr speech.wav sw
@@ -57,7 +58,8 @@ sys.path.insert(0, sys.argv[2]); import pace
 def heard(js, wav):
     """Heard pause (between real speech runs) after each planted word, and the word list."""
     w = [x for s in json.load(open(js))["segments"] for x in s["words"]]
-    # own meter, not pace.pauses(): a test that measures with the rule under test cannot fail.
+    # own speech rule, not pace.pauses() (it reuses only the energy and run helpers): a test that
+    # measures with the rule under test cannot fail.
     # A listener hears speech as a run >= 0.15 s above floor+20 dB; a click or smack is part of the pause.
     db = pace.energy_db(wav); fl = float(np.percentile(db, 10)); sp = np.zeros(len(db), bool)
     for a, b in pace.runs(db > fl + 20, 15):

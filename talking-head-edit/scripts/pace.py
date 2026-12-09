@@ -15,7 +15,8 @@ a pause is part of the pause; anything near speech level splits it.
 
 beats.json (all keys optional), written by a person or a model that read the
 gap table:
-  {"hold": [12, 63.6], "tight": [7],   (int = gap id, float = source second in the pause) "cut": [[118.6, 122.45]],
+  {"hold": [63.6, 95.0], "tight": [21.4], "hold_ids": [12], "tight_ids": [7],
+   (hold/tight: source seconds inside a pause; *_ids: ids from the gap table) "cut": [[118.6, 122.45]],
    "targets": {"mid": 0.14, "clause": 0.22, "sentence": 0.38, "hold": 0.7}}
 """
 import argparse, json, re, subprocess, sys
@@ -113,6 +114,7 @@ def main():
     beats = json.load(open(a.beats)) if a.beats else {}
     targets = {**TARGETS, **beats.get("targets", {})}
     hold, tight = beats.get("hold", []), beats.get("tight", [])
+    hold_ids, tight_ids = set(beats.get("hold_ids", [])), set(beats.get("tight_ids", []))
     words = [w for s in json.load(open(a.words))["segments"] for w in s.get("words", [])]
     db = energy_db(a.src)
     found, floor, voice = pauses(db, words)
@@ -121,9 +123,9 @@ def main():
     for i, (s, e) in enumerate(found):
         t0, t1 = s / 100, e / 100
         cls, before, after = classify(t0, t1, words)
-        def picked(lst):  # an int is a gap id; a float is a source time inside the pause
-            return any(x == i if isinstance(x, int) else t0 - 0.3 <= x <= t1 + 0.3 for x in lst)
-        want = cls if cls in ("lead", "tail") else ("hold" if picked(hold) else "tight" if picked(tight) else cls)
+        def picked(secs, ids):  # seconds inside the pause (+-0.3 s), or a gap id from the table
+            return i in ids or any(t0 - 0.3 <= float(x) <= t1 + 0.3 for x in secs)
+        want = cls if cls in ("lead", "tail") else ("hold" if picked(hold, hold_ids) else "tight" if picked(tight, tight_ids) else cls)
         length = t1 - t0
         if want == "lead":
             cut = (0.0, t1 - a.lead) if t0 < 0.05 and length > a.lead + a.min_save else None
@@ -144,6 +146,9 @@ def main():
                      "kept": round(length - (cut[1] - cut[0]) if cut else length, 2),
                      "before": before, "after": after})
     cuts += [tuple(c) for c in beats.get("cut", [])]
+    for x in hold + tight:  # a time that is in no pause is a typo: say so, do not drop it quietly
+        if not any(g["at"] - 0.3 <= float(x) <= g["at"] + g["len"] + 0.3 for g in gaps):
+            print(f"pace: warning: {x} s is not inside any pause; nothing held or tightened there", file=sys.stderr)
 
     if a.table:
         with open(a.table, "w") as f:

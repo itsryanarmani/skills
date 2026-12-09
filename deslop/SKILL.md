@@ -37,5 +37,19 @@ Mixed artifacts use more than one member. A launch video uses `deslop-video`,
 ## Enforcement
 
 `slop_check.py --hook pre|post` is a Claude Code hook. It denies a `gh` or MCP post
-whose text fails and reports hits after a prose file edit. See `deslop-writing`.
+whose text fails and hands the agent the hits after a prose file edit. Merge this into
+`settings.json` (both PreToolUse matchers use `--hook pre`):
+
+```json
+{"hooks": {
+  "PreToolUse": [
+    {"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook pre"}]},
+    {"matcher": "^mcp__.*__(pull_request_create|pull_request_update|pull_request_respond|pull_request_review|create_issue|comment_on_issue|create_draft|edit_draft|create_comment|add_comment_to_thread)$",
+     "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook pre"}]}],
+  "PostToolUse": [
+    {"matcher": "Write|Edit|MultiEdit", "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook post"}]}]}}
+```
+
+The MCP matcher is anchored because Claude Code tests it unanchored. Rename the tools
+to match your MCP servers.
 Media has no automatic gate. The review gate in each media member is the gate.

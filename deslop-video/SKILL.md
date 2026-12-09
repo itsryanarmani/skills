@@ -45,7 +45,7 @@ Tejashmakwana/motionmaxxing.
 | Same transition on every cut | Cut list from `ffmpeg -i in.mp4 -vf "select='gt(scene,0.3)',showinfo" -f null -`, then look at each cut (soft dissolves can score under 0.3) | One transition grammar; cut on motion |
 | Cliche b-roll: aerials, handshakes, typing | Does the shot say something about this product? | Real capture or one scripted, specific shot |
 | Text walls, cuts too fast | Words per text frame; shots per second | At most 8 words per text frame; hold to read |
-| Fade from black, blank frame 0 | `ffmpeg -i in.mp4 -vf blackdetect=d=0.04:pix_th=0.10 -f null -` (the default ignores black under 2 s) | Frame 0 is a finished poster frame |
+| Fade from black, blank frame 0 | `ffmpeg -i in.mp4 -vf blackdetect=d=0:pix_th=0.10 -f null -` (`d=0` reports even one black frame; the default ignores black under 2 s) | Frame 0 is a finished poster frame |
 | Long end card | Length of the last unchanged picture | End card at most 1.4 seconds |
 | Lip-sync off | Watch three spoken lines with sound | Native-audio model, a lip-sync pass, or b-roll over voice |
 | Mixed color grades | View the contact sheet in one row | One grade over real and generated clips |

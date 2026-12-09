@@ -1,6 +1,6 @@
 ---
 name: talking-head-video
-description: "Use as the front door for a talking-head video. Route the ask to one stage: cut silences, set pauses by meaning, speed with pitch kept, soften jump cuts, change emotion, or add graphics. Gives the fixed order, the project.json manifest, what a model may judge, and what the tools measure. Use when asked to edit a talking video, make it tighter or faster, change the energy, or add b-roll."
+description: "Use as the front door for a talking-head video. Route the ask to one stage: cut silences, set pauses by meaning, check where the speaker looks, soften jump cuts, change emotion, speed with pitch kept, or add graphics. Gives the fixed order, the project.json manifest, what a model may judge, and what the tools measure. Use when asked to edit a talking video, make it tighter or faster, change the energy, or add b-roll."
 ---
 
 # talking-head-video
@@ -15,9 +15,11 @@ changes length makes every older file stale.
 | The ask | The stage |
 | --- | --- |
 | Remove silences. Cut the dead air. | cut (`talking-head-edit`) |
-| Too many gaps. It feels slow. | pace, then speed |
+| Too many gaps. It feels slow. A bad take should go. | pace. Retake ranges live in `beats.json` `"cut"`. |
+| The speaker looks away, or a thinking face. | look. A head turn is flagged. A thinking face needs a person to read the sheets. |
+| The jump cuts look harsh. | jumpcut. It reads the pace `keep` list, so it runs before speed. |
 | Make it more exciting, or use another emotion. | emotion ladder |
-| The jump cuts look harsh. | jumpcut |
+| Make it faster. Keep the pitch. | speed, unless graphics is on. Graphics applies the rate itself. |
 | Add b-roll, titles, or graphics. | graphics |
 
 One ask can use more than one row. Follow the order below. Do not start
@@ -28,20 +30,25 @@ with graphics.
 | # | Stage | Changes timing? | Why it is here |
 | --- | --- | --- | --- |
 | 1 | cut | yes | Remove dead air first. Later tools then see speech. |
-| 2 | pace | yes | Set each remaining pause by its meaning. |
-| 3 | retakes | yes | Remove a bad take after pace, so a retake is not kept as a pause. |
-| 4 | speed | yes | 1.05 to 1.12 times. Pitch stays the same. Every later time moves. |
-| 5 | jumpcut | no | Wide, then punch-in, on each kept segment. It must follow speed, or the punch-in hits the wrong frame. |
-| 6 | emotion | rung 3 can | Presets, then a re-record list, then a cloned voice. Lip-sync follows the picture. |
-| 7 | graphics | if you set `--end` | B-roll and type on the locked picture. |
+| 2 | pace | yes | Set each remaining pause by its meaning. Apply `beats.json` `"cut"` once, on the source timeline. |
+| 3 | look | no | Flag a head turn or a missing face. A person reads the sheets for a thinking face, which the tool cannot see. |
+| 4 | jumpcut | no | Wide, then punch-in, on each segment in the pace `keep` list. After speed, nothing can write that list. |
+| 5 | emotion | rung 3 can | Presets, then a re-record list, then a cloned voice. Lip-sync follows the picture. |
+| 6 | speed | yes | 1.05 to 1.12 times. Pitch stays the same. The frame rate stays the source `r_frame_rate`. Skipped when graphics is enabled. |
+| 7 | graphics | if you set `--end` | B-roll and type. `render.sh --pace` applies the speed. The input is the pre-speed file. |
 | 8 | qa | no | Measure the master. |
 
-Cut, pace, retakes, and speed change timing. Emotion rung 3 and graphics
-`--end` can change it too. The next stage must read the new file.
+Cut, pace, and speed change timing. Emotion rung 3 and graphics `--end` can
+change it too. The next stage must read the new file. There is no retakes
+stage.
 
 ## Pause length and speed
 
-Pace never makes a pause longer.
+Pace never makes a pause longer. A retake is not a pause. It is a `"cut"`
+pair in `beats.json`. `pace.py` prints it as `--cut`. `tidy.sh` applies that
+list on the original source, together with `--gap 30`. Do not apply the same
+ranges again on the pace output. That timeline is shorter, so the second cut
+lands in the wrong place.
 
 | Class | Target before speed |
 | --- | --- |
@@ -60,27 +67,36 @@ set `targets` yourself. It keeps your hold list and your cut list.
 Use `talking-head` from
 [itsryanarmani/scripts](https://github.com/itsryanarmani/scripts).
 
+A new project stops at look. Read the sheets, edit `beats.json`, rerun pace,
+then continue.
+
 ```bash
-talking-head init "Name, Role.mov" --dir project
-talking-head --dir project cut
+talking-head init "Name, Role.mov" --dir project --skills "$TALKING_HEAD_SKILLS"
+talking-head --dir project run --until look
+# Read project/03-look/*.jpg. A thinking face is not in the flags.
+# Add each flagged source span to beats.json "cut", then:
 talking-head --dir project pace --beats project/beats.json
-talking-head --dir project speed --rate 1.1
 talking-head --dir project run --until qa
 talking-head --dir project status
 ```
 
 `run --until STAGE` runs each enabled stage up to that stage. A stage with
-`"enabled": false` is skipped. A missing script stops the run. The error
-names the path.
+`"enabled": false` is skipped, and its old file is not the next input. A
+missing script stops the run. The error names the path. Look exits 1 when it
+flags a span. Add those source seconds to `beats.json` `"cut"` and rerun
+pace. `--accept-look` lets the run continue anyway. The sheets still need a
+person, because a thinking face is not a flag.
 
-`TALKING_HEAD_SKILLS` is the skills repo. The default is
-`~/Documents/Personal/skills`.
+`TALKING_HEAD_SKILLS` or `--skills DIR` is the skills checkout. There is no
+default path. If neither is set, the command stops.
 
-Set `WHISPER_CPP_MODEL` to a ggml file you keep. The command passes that
-value through. `~/.cache/hyperframes` can be wiped. A path outside that
-cache survives.
+Set `WHISPER_CPP_MODEL` to a ggml file you keep. `cut` writes `words.json`
+with `whisper-cli` when that file exists, and with Python `whisper`
+otherwise. The command passes the variable through. `~/.cache/hyperframes`
+can be wiped. A path outside that cache survives.
 
-The command never writes on the source file.
+The command never writes on the source file. It never writes `"pass": true`
+for a stage it did not measure. A missing report is `not checked`.
 
 ## The project folder
 
@@ -88,14 +104,16 @@ The command never writes on the source file.
 project/
   project.json
   beats.json
+  words.json
   01-cut.mp4
   01-cut.report.json
   02-pace.mp4
-  03-retakes.mp4
-  04-speed.mp4
-  04-speed.verdict.json
-  05-jumpcut.mp4
-  06-emotion.mp4
+  02-pace.report.json
+  03-look/
+  04-jumpcut.mp4
+  05-emotion.mp4
+  06-speed.mp4
+  06-speed.verdict.json
   07-graphics.mp4
   08-qa.verdict.json
 ```
@@ -122,24 +140,27 @@ project/
 }
 ```
 
-`words` is a whisper JSON file. Its clock must match the file pace reads.
-That file is the cut output. The words only name the pause. The cut edge
-comes from audio energy. Do not cut from word times.
+`words.json` is whisper output on the source clock. The words only name the
+pause. The cut edge comes from audio energy. Do not cut from word times.
 
 `beats.json` is `{"hold": [seconds or gap ids], "cut": [[a, b]]}`. A model
-may fill `hold` and `cut` after it reads the gap table.
+may fill `hold` and `cut` after it reads the gap table. `"cut"` is the
+retake list, in source seconds.
 
 ## What a model judges
 
-A model may read the transcript and the gap table. Nothing else.
+A model may read the transcript, the gap table, and the look flags. It does
+not watch the film to find a thinking face. The sheets are for a person.
 
 | Question | Model | Tool |
 | --- | --- | --- |
-| Which sentence is a restart? | yes, from the transcript | no |
+| Which sentence is a restart? | yes, from the transcript | the range goes in `beats.json` `"cut"`, then pace |
 | Which pause is a hold? | yes, from the gap table | `pace.py` proposes a class from punctuation |
 | Where is the cut? | no | audio energy in `edit.py` |
+| Did the head turn, or is the face gone? | no | `look.py`. Exit 1. The `source` seconds go in `"cut"`. |
+| Is this a thinking face? | no. A person reads the sheets. | `look.py` cannot see eyes-only |
 | Loudness, peak, joins | no | `verify.py` |
-| Did speed change the pitch? | no | `atempo` keeps pitch. Measure F0. |
+| Did speed change the pitch? | no | measure F0. Do not write "kept" unless you measured it. |
 | Acting, taste, a risky claim | yes. Ask the speaker. | no |
 
 Do not send frames or audio to a model to find silences.
@@ -148,23 +169,29 @@ Do not send frames or audio to a model to find silences.
 
 | Stage | Where | Script |
 | --- | --- | --- |
-| cut, pace, retakes | [talking-head-edit](../talking-head-edit/SKILL.md) | `scripts/tidy.sh`, `scripts/pace.py` |
-| speed | `talking-head speed` | ffmpeg `atempo`, then libx264 crf 18 |
+| cut, pace, look | [talking-head-edit](../talking-head-edit/SKILL.md) | `scripts/tidy.sh`, `scripts/pace.py`, `scripts/look.py` |
+| speed | `talking-head speed` | ffmpeg `atempo`, frame rate from `r_frame_rate`, libx264 crf 18 |
 | jumpcut | [talking-head-jumpcut](../talking-head-jumpcut/SKILL.md) | `scripts/jumpcut.py` |
 | emotion | [talking-head-emotion](../talking-head-emotion/SKILL.md) | `scripts/energy.py`, `scripts/lines.py`, `scripts/regen.py` |
 | graphics | [talking-head-graphics](../talking-head-graphics/SKILL.md) | `scripts/prep.sh`, `scripts/build.py`, `scripts/cutouts.sh`, `scripts/render.sh` |
 | qa | [ad-audio-qa](https://github.com/itsryanarmani/scripts/blob/main/ad-audio-qa.md) | `ad-audio-qa`, plus each stage verdict |
 
-`pace.py`, jumpcut, and emotion may not be on the default branch yet.
-Call them by these paths. If the file is missing, stop.
+`pace.py`, `look.py`, jumpcut, and emotion may not be on the default branch
+yet. Call them by these paths. If the file is missing, stop.
 
 ### Calls the other stages must accept
 
 Pace: `pace.py SRC WORDS.json [--beats beats.json] [--table gaps.txt]`.
-Then `tidy.sh` with `--gap 30` and the printed `--cut` arguments.
+`SRC` is the original source. Then `tidy.sh SRC OUT --gap 30` plus the
+printed `--cut` arguments. `tidy.sh` writes `OUT.report.json` with a `keep`
+list in source seconds.
 
-Jumpcut: `jumpcut.py IN OUT --report REPORT.json [--emphasis emph.json]`.
-Wide and punch-in alternate on each kept segment.
+Look: `look.py PACE.mp4 --report PACE.report.json --out DIR`. Exit 1 means
+flags, each with `source` seconds. The sheets are one tile per half second.
+A person reads them for a thinking face.
+
+Jumpcut: `jumpcut.py IN OUT --report 02-pace.report.json [--emphasis emph.json]`.
+The report is the pace report, not a file the jumpcut stage creates.
 
 Emotion, one rung at a time:
 
@@ -173,8 +200,11 @@ Emotion, one rung at a time:
 3. `regen.py IN OUT --emotion NAME` — cloned voice and lip-sync. Dry run is the default. It needs a cap, consent, and a synthetic-voice label. The command does not pass `--apply`.
 
 Graphics: `prep.sh`, then edit `build.py`, then `cutouts.sh`, then
-`render.sh`. If the speed stage already ran, the render pace is 1. A second
-speed stacks.
+`render.sh --pace RATE`. The input is the file from before speed. When
+graphics is enabled, do not run the speed stage. A second speed stacks.
+
+Speed, when graphics is off: `atempo` for audio, `setpts` for video, and
+`fps` set to the input `r_frame_rate`. Not `fps=30`.
 
 ## Cost
 
@@ -185,7 +215,7 @@ laptop) unless the row says they are not measured.
 | --- | --- | --- |
 | cut | about 40 s for a 108 s video with whisper-cli. About 110 s when Python whisper runs both passes. | $0. The model reads one transcript. |
 | pace | not measured | $0 on the laptop. The model reads the gap table only. |
-| retakes | the same command as cut | $0 |
+| look | not measured here | $0. The sheets are local. A person reads them. |
 | speed | ffmpeg only. $0. | $0 |
 | jumpcut | not measured | $0 if the script stays local |
 | emotion 1 and 2 | not measured | $0 |
@@ -196,10 +226,16 @@ laptop) unless the row says they are not measured.
 ## Traps
 
 - Do not cut from word times. Word ends are 0.1 s to 0.5 s off. That cut clips the word.
+- Do not apply a source-second cut on the pace output. Pace already applied it on the source.
+- Do not run jumpcut after speed. The `keep` list is source seconds from the pace report. A sped-up file has no such list.
 - Do not reuse a file from before a timing change. `status` prints `stale` when the input changed.
-- Do not change pitch. `atempo` keeps it. `asetrate` alone does not.
+- Do not treat a disabled stage's old output as the next input.
+- Do not change pitch. `atempo` keeps it. `asetrate` alone does not. Measure F0 before you say so.
+- Do not force `fps=30`. Read `r_frame_rate` and keep that constant rate.
 - Do not write the output on the source. Quote names like `Name, Role.mov`.
 - Do not store the whisper model only under `~/.cache/hyperframes`. That cache can be wiped. Set `WHISPER_CPP_MODEL`.
 - A missing script is an error that names the path. Do not skip that stage with no message.
-- `render.sh --pace` after the speed stage speeds the film twice.
+- Do not guess a skills checkout path. Set `TALKING_HEAD_SKILLS` or pass `--skills`.
+- `render.sh --pace` after the speed stage speeds the film twice. Skip speed when graphics is enabled.
 - A model that finds no retake looks the same as a clean take. Plant one known retake before you trust a model. That check is not measured here.
+- Look does not see a thinking face. Read the sheets.

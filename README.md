@@ -149,7 +149,6 @@ Make what agents ship read as chosen, not generated. Start at the router.
 
 | Skill | Description |
 |-------|-------------|
-| [talking-head-video](talking-head-video/SKILL.md) | Front door for a talking-head video. Maps the ask to cut, pace, speed, jumpcut, emotion, graphics, and QA, in that order. |
 | [live-site-security-sweep](live-site-security-sweep/SKILL.md) | Scan every repo that serves a live domain with the claude-security method, then fix, review, merge and release each finding. Covers headless plugin runs, a Box fleet with non-Claude agents, Cloudflare TLS and HTTPS hardening, a header baseline, and the traps from the first run. |
 | [black-october-hardening](black-october-hardening/SKILL.md) | Audit and harden a Mac during a browser and Electron patch window. Finds old Chromium in Electron apps and automation caches, then lists the fixes and the traps from the first run. |
 | [eco-mode](eco-mode/SKILL.md) | Cut token/CO₂ usage ~65% without quality loss. Caveman-inspired. |
@@ -294,13 +293,13 @@ Make what agents ship read as chosen, not generated. Start at the router.
 
 ## Talking-head video
 
-Cut the picture before you add graphics.
+Start with the router. It names the stage and the order. Cut and pace finish before a look check, jump cuts, emotion, speed, and graphics.
 
 | Skill | Job |
 | --- | --- |
-| [talking-head-edit](talking-head-edit/SKILL.md) | Cut dead air and set loudness. Writes the `keep` report. |
-| [talking-head-jumpcut](talking-head-jumpcut/SKILL.md) | Punch in at each jump cut. Run this before graphics. |
-| [talking-head-graphics](talking-head-graphics/SKILL.md) | Add the side panel, words, and paper sheets. |
+| [talking-head-video](talking-head-video/SKILL.md) | Front door. Maps an ask to one stage and keeps the order. |
+| [talking-head-edit](talking-head-edit/SKILL.md) | Cut dead air, set pauses, and flag a look-away. A thinking face still needs a person. |
+| [talking-head-graphics](talking-head-graphics/SKILL.md) | B-roll and titles on the locked picture. |
 
 ## Install
 

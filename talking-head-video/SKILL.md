@@ -19,7 +19,7 @@ changes length makes every older file stale.
 | The speaker looks away, or a thinking face. | look. A head turn is flagged. A thinking face needs a person to read the sheets. |
 | The jump cuts look harsh. | jumpcut. It reads the `keep` list of the file it consumes, so it runs before speed. |
 | Make it more exciting, or use another emotion. | emotion ladder |
-| Make it faster. Keep the pitch. | speed, unless graphics is on. Graphics applies the rate itself. |
+| Make it faster. Keep the pitch. | speed, unless graphics is on. Then `render.sh --pace` gets `--rate`, else `recommended_rate`, else 1.10. |
 | Add b-roll, titles, or graphics. | graphics |
 
 One ask can use more than one row. Follow the order below. Do not start
@@ -33,15 +33,20 @@ with graphics.
 | 2 | pace | yes | Set each remaining pause by its meaning. Apply `beats.json` `"cut"` once, on the source timeline. |
 | 3 | look | no | Flag a head turn or a missing face. A person reads the sheets for a thinking face, which the tool cannot see. |
 | 4 | jumpcut | no | Wide, then punch-in, on each segment in the pace `keep` list. After speed, nothing can write that list. |
-| 5 | emotion | no | Does not change the overall speed. Writes `recommended_rate`. The speed stage, or `talking-head-graphics/scripts/render.sh --pace`, applies it. Rung 3 is pending. |
-| 6 | speed | yes | 1.05 to 1.12 times. Pitch stays the same. The frame rate stays the source `r_frame_rate`. Skipped when graphics is enabled. |
-| 7 | graphics | if you set `--end` | B-roll and type. `render.sh --pace` applies the speed. The input is the pre-speed file. |
+| 5 | emotion | no | Never changes the overall speed. It only records `recommended_rate` (excited 1.10, warm 1.00, calm 0.98, sad 0.97). When emotion is enabled and has written that rate, and the person did not set `--rate`, speed uses it. `--rate` always wins, from 0.90 to 1.15, default 1.10. When graphics is enabled, that same rate goes to `render.sh --pace` and speed is skipped. `render.sh` accepts 0.9 to 1.15. Rung 3 is pending. |
+| 6 | speed | yes | `--rate` from 0.90 to 1.15. Default 1.10. Uses `recommended_rate` when emotion wrote one and the person did not set `--rate`. `--rate` always wins. Pitch stays the same. The frame rate stays the source `r_frame_rate`. Skipped when graphics is enabled. |
+| 7 | graphics | if you set `--end` | B-roll and type. `render.sh --pace` gets `--rate`, else `recommended_rate`, else 1.10. It accepts 0.9 to 1.15. The input is the pre-speed file. |
 | 8 | qa | no | Measure the master. |
 
 Cut, pace, and speed change timing. Graphics `--end` can change it too.
-Emotion does not change the overall speed. It writes `recommended_rate`,
-which the speed stage or `talking-head-graphics/scripts/render.sh --pace`
-applies. The next stage must read the new file. There is no retakes stage.
+Emotion never changes the overall speed. It only records `recommended_rate`
+(excited 1.10, warm 1.00, calm 0.98, sad 0.97). When emotion is enabled and
+has written that rate, and the person did not set `--rate`, speed uses
+`recommended_rate`. `--rate` always wins. Speed accepts `--rate` from 0.90
+to 1.15, and the default is 1.10. When graphics is enabled, the speed stage
+is skipped, and the same rate (`--rate`, else `recommended_rate`, else 1.10)
+goes to `talking-head-graphics/scripts/render.sh --pace`. `render.sh` accepts
+0.9 to 1.15. The next stage must read the new file. There is no retakes stage.
 
 ## Pause length and speed
 
@@ -67,6 +72,9 @@ set `targets` yourself. It keeps your hold list and your cut list.
 
 Use `talking-head` from
 [itsryanarmani/scripts](https://github.com/itsryanarmani/scripts).
+The emotion, jumpcut, look, graphics, and qa stages of that CLI arrive with
+scripts #917. Until then, the CLI stops with a clear message for a stage it
+does not have.
 
 A new project stops at look. Read the sheets, edit `beats.json`, rerun pace,
 then continue.
@@ -210,17 +218,25 @@ Jumpcut: `jumpcut.py IN OUT --report REPORT [--emphasis emph.json]`. `REPORT`
 is the pace report when pace is enabled, otherwise `01-cut.report.json`. It
 is not a file the jumpcut stage creates.
 
-Emotion, one rung at a time. Rung 1 does not change the overall speed. It
-writes `recommended_rate`. The speed stage, or
-`talking-head-graphics/scripts/render.sh --pace`, applies that rate.
+Emotion, one rung at a time. Rung 1 never changes the overall speed. It only
+records `recommended_rate` (excited 1.10, warm 1.00, calm 0.98, sad 0.97).
+When emotion is enabled and has written that rate, and the person did not
+set `--rate`, the speed stage uses `recommended_rate`. `--rate` always wins.
+The speed stage accepts `--rate` from 0.90 to 1.15. Its default is 1.10.
+When graphics is enabled, skip the speed stage and pass the same rate
+(`--rate`, else `recommended_rate`, else 1.10) to
+`talking-head-graphics/scripts/render.sh --pace`. `render.sh` accepts 0.9 to
+1.15.
 
 1. `energy.py SRC OUT --emotion NAME [--sections SECTIONS.json]` — `SRC` and `OUT` are videos. Writes `OUT` and `OUT.pace.json` (that file holds `recommended_rate`). No `--json` flag.
 2. `lines.py TRANSCRIPT --emotion NAME` — `TRANSCRIPT` is the `.transcript.txt` or whisper word JSON the cut or pace stage wrote, not a video. No `--json` flag.
 3. Rung 3 is pending. `regen.py` is not on main yet (skills PR #1011). The CLI stops and prints the missing script's path until it lands. It does not pass `--apply`.
 
 Graphics: `prep.sh`, then edit `build.py`, then `cutouts.sh`, then
-`render.sh --pace RATE`. The input is the file from before speed. When
-graphics is enabled, do not run the speed stage. A second speed stacks.
+`render.sh --pace RATE`. `RATE` is `--rate` when the person set it, otherwise
+`recommended_rate` when emotion wrote one, otherwise 1.10. `render.sh`
+accepts 0.9 to 1.15. The input is the file from before speed. When graphics
+is enabled, do not run the speed stage. A second speed stacks.
 
 Speed, when graphics is off: `atempo` for audio, `setpts` for video, and
 `fps` set to the input `r_frame_rate`. Not `fps=30`.

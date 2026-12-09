@@ -206,8 +206,8 @@ Each line was a real complaint. `build.py` and the tests enforce the ones marked
 - The speaker was checked by eye before the build: `talking-head-edit` `look.py`
   flags and face sheets read, no thinking face or look-away left in the cut.
 - No empty panel inside a scene: each visual ends 0.1 s before the next starts.
-  Gaps of 1 to 3 s between "a name" and "its chart" read as a broken film.
-- No number or range wraps inside its tag: "$17-30K / month" broke at the dash.
+  Gaps of 1 to 3 s between a name card and its chart read as a broken film.
+- No number or range wraps inside its tag: "$40-60K / year" breaks at the dash.
   Put the unit on its own `sub()` line and set `white-space:nowrap` on the number.
 - Every picture fills its space: cropped to the subject (see "Images").
 

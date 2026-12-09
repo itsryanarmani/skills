@@ -141,6 +141,8 @@ Make what agents ship read as chosen, not generated. Start at the router.
 | [deslop](deslop/SKILL.md) | Router: picks the member by artifact and holds the rules every member shares. |
 | [deslop-writing](deslop-writing/SKILL.md) | Merges eight anti-slop writing projects into one skill, with an offline detector of about 100 rules and a Claude Code hook mode. |
 | [deslop-image](deslop-image/SKILL.md) | Prompt checklist and zoom-level review gate for generated images. |
+| [deslop-video](deslop-video/SKILL.md) | Shot plan and frame-level gate with `ffmpeg` checks for drift, physics, captions and templates. |
+| [deslop-audio](deslop-audio/SKILL.md) | Script-for-the-ear checklist and a gate with transcript diff, silence and loudness checks. |
 | [deslop-ui](deslop-ui/SKILL.md) | Grep checks and a review gate for AI-default pages, components and slide decks. |
 
 ### Standalone

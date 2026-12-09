@@ -55,9 +55,13 @@ def silent_runs(db, floor, min_len, margin=10):
             if e - s >= min_len]
 
 
-def snap(db, t, reach=0.08):
-    """Move a hand-picked cut edge to the quietest 10 ms within +-reach."""
-    i = int(t * 100)
+def snap(db, t, reach=0.08, floor=None):
+    """Move a hand-picked cut edge to the quietest 10 ms within +-reach. An edge that
+    already sits in silence (40 ms each side under floor+10) stays: moving it toward the
+    quietest frame can carry it to the end of a pause, next to a word (pace.py edges)."""
+    i = int(round(t * 100))   # 1.13 s is frame 113; int(1.13 * 100) is 112
+    if floor is not None and db[max(i - 4, 0):i + 4].max() < floor + 10:
+        return t
     lo, hi = max(i - int(reach * 100), 0), min(i + int(reach * 100) + 1, len(db))
     return (lo + int(np.argmin(db[lo:hi]))) / 100
 
@@ -79,7 +83,7 @@ def plan(db, total, gap, keep_gap, extra, lead, tail):
         else:
             remove.append((s / 100 + half, e / 100 - half))
     cap = total - 0.02   # a manual cut past the shorter track is clipped to it
-    remove += [(snap(db, min(a, cap)), snap(db, min(b, cap))) for a, b in extra]
+    remove += [(snap(db, min(a, cap), floor=floor), snap(db, min(b, cap), floor=floor)) for a, b in extra]
     merged = []
     for r in sorted(r for r in remove if r[1] - r[0] > 0.02):
         if merged and r[0] <= merged[-1][1] + 0.02:

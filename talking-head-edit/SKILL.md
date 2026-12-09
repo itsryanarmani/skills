@@ -28,6 +28,52 @@ verify 10 s. That is about 40 s and no model tokens. Transcription uses
 `~/.cache/hyperframes/whisper/models`, or `WHISPER_CPP_MODEL`. With neither, it
 falls back to Python whisper, which takes 47 s per pass, so about 110 s in all.
 
+## Pace pauses by meaning
+
+The default rule shortens every silence over 0.5 s to 0.3 s. That leaves a
+thinking pause inside a sentence as long as a beat after a key point, and a
+breath or a lip click in a pause splits it into two kept beats: on one 208 s
+video the 1.1x cut still had pauses of 0.8 to 1.5 s. `pace.py` gives each pause
+a length from the words around it:
+
+| Pause | Kept (source s) | Why |
+| --- | --- | --- |
+| Inside a sentence (`mid`) | 0.14 | A hesitation. The listener waits for the rest. |
+| After a comma (`clause`) | 0.22 | A breath, not a stop. |
+| After a sentence | 0.38 | Lets the sentence land. |
+| `hold` (you choose) | 0.70 | A beat after a key number, before a topic change, before the ask. |
+
+```bash
+python3 scripts/pace.py in.mov words.json --table gaps.txt > cuts.txt   # read gaps.txt
+# write beats.json: {"hold": [63.9, 95.0], "cut": [[118.6, 122.45]]}  (seconds inside a pause;
+#   "hold_ids": [12] takes ids from gaps.txt instead; a time in no pause prints a warning)
+python3 scripts/pace.py in.mov words.json --beats beats.json > cuts.txt
+bash scripts/tidy.sh in.mov out.mp4 --gap 30 $(cat cuts.txt)              # --gap 30: pace.py owns pauses
+```
+
+`words.json` is the word JSON `tidy.sh` makes (`cpp2words.py` output). Use the
+`whisper-cli` line in `tidy.sh`; any word times work, because they only set the class.
+
+- **Speech is a run above floor + 20 dB that lasts 80 ms.** Everything between two
+  speech runs is one pause. A breath (about +15 dB) or a click (one or two frames)
+  stays inside it and goes when the pause is cut. A sound under 0.25 s between two
+  pauses with no word ending near it (a lip smack) joins them, or each side keeps its
+  own beat: a 0.6 s hold was heard as 1.0 s.
+- **Cut edges sit in true silence** (40 ms each side under floor + 10 dB). An edge
+  moves inward until it does, or the cut is skipped. `edit.py` keeps such an edge
+  where it is; before, its snap to the quietest frame could carry an edge to the
+  end of the pause, next to a word.
+- **Pauses are never made longer.** Holds are a judgment: read `gaps.txt`
+  (about 60 lines for 3 min) and pick 3 to 6. A retake goes in `cut`.
+- At 1.1x one 208 s video came out at 120 s: median pause 0.21 s, longest 0.86 s.
+
+`bash scripts/pace-e2e.sh` (about 50 s) plants a 1.2 s hesitation, a 2 s sentence
+end with a breath, a click and a 0.12 s smack in it, and a 2 s hold. It measures with
+its own meter, not `pace.pauses()`: a test that uses the rule under test cannot fail. It checks each heard pause,
+the word list and the tidy verdict. A control with the fixed rule must fail: it
+leaves the breath pause at 1.1 s. `say` writes digital silence, so the test adds a
+room floor; without it the floor reads about -180 dB and a breath counts as speech.
+
 ## What the agent does
 
 1. Run `tidy.sh`. Read the verdict (about 20 lines).

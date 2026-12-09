@@ -28,17 +28,17 @@ Upstream scanners: yetone/kill-ai-slop (`scan.mjs`), Nutlope/hallmark (`sloplint
 
 | Tell | Check | Fix |
 |---|---|---|
-| Indigo-to-violet gradient | `rg -i 'from-(indigo\|violet\|purple)-[0-9]+'` and `rg -i '#6366f1\|#8b5cf6\|#7c3aed'` | One accent with a reason |
-| Gradient headline text | `rg 'bg-clip-text.*text-transparent\|background-clip:\s*text'` | Solid color; hierarchy by size and space |
+| Indigo-to-violet gradient | `rg -i -e 'from-indigo-' -e 'from-violet-' -e 'from-purple-' -e '#6366f1' -e '#8b5cf6' -e '#7c3aed'` | One accent with a reason |
+| Gradient headline text | `rg -e 'bg-clip-text.*text-transparent' -e 'background-clip: *text'` | Solid color; hierarchy by size and space |
 | Default type stack | `rg -i 'font-family'` and the Tailwind config | A face chosen for the brand; also avoid the newer defaults (Space Grotesk, Geist, Instrument Serif, Fraunces) |
-| Kicker over every heading | `rg -i 'uppercase.*tracking-(wide\|wider\|widest)'` | Delete kickers that restate the heading |
-| Full-sentence display headline | `rg 'text-(5\|6\|7\|8\|9)xl'`; more than six words at that size? | A few words; the sentence goes in the subline |
-| Emoji feature grid | `rg -P '[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]'` in markup | One icon set, or none |
+| Kicker over every heading | `rg -i 'uppercase.*tracking-wide'` | Delete kickers that restate the heading |
+| Full-sentence display headline | `rg 'text-[5-9]xl'`; more than six words at that size? | A few words; the sentence goes in the subline |
+| Emoji feature grid | `rg -P '[\x{1F300}-\x{1FAFF}]'` in markup (needs PCRE2) | One icon set, or none |
 | Three equal feature cards | Three same-size cards with icon, title and two lines? | Let content set the shape: table, list, annotated screenshot |
 | Glowing middle pricing tier | Is the middle card scaled, glowing and badged by default? | A compare table from the real offer |
-| Glassmorphism everywhere | `rg -c 'backdrop-blur\|backdrop-filter'` | Flat surfaces, hairline borders |
-| Radial glow and colored shadows | `rg 'radial-gradient\|shadow-(purple\|violet\|indigo)'` | One flat background; a glow must point at something |
-| Pulsing "Now live" pill | `rg 'animate-pulse\|animate-ping'` | A flat dot and a word, only for a real state |
+| Glassmorphism everywhere | `rg -c -e 'backdrop-blur' -e 'backdrop-filter'` | Flat surfaces, hairline borders |
+| Radial glow and colored shadows | `rg -e 'radial-gradient' -e 'shadow-purple' -e 'shadow-violet' -e 'shadow-indigo'` | One flat background; a glow must point at something |
+| Pulsing "Now live" pill | `rg -e 'animate-pulse' -e 'animate-ping'` | A flat dot and a word, only for a real state |
 | Colored left border on every card | `rg -c 'border-l-4'` | Whitespace and alignment |
 | Untouched component defaults | Same radius and shadow on every element? | Radius and shadow tokens by role |
 | Centered everything, blob hero art | Is every block centered? Is the hero a 3D blob? | Left-align body text; a real product screenshot |
@@ -55,7 +55,6 @@ Upstream scanners: yetone/kill-ai-slop (`scan.mjs`), Nutlope/hallmark (`sloplint
 | Title plus bullets on every slide | Slide-sorter view | Pick a layout per slide's job; no two in a row alike |
 | Generic titles ("Overview", "Key insights") | Read the titles alone. Do they tell the story? | Sentence titles that state the takeaway |
 | Takeaway banner at the bottom, colored edge strip | Look at each slide | Put the takeaway in the title; drop the strip |
-| Accent color on everything | Count accent uses per slide | Accent only on the one key item |
 | Chart junk and stat tiles | 3D pies, full gridlines, tiles without context? | Gray context, accent on the point, a label (`dataviz`) |
 | Tidy future-outlook ending | What does the last slide ask for? | End on the decision or the ask, with a date |
 | Regenerating to fix sameness | Did you regenerate the deck? | Edit the layouts; regeneration returns the same ones |

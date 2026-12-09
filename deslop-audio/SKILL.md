@@ -33,10 +33,10 @@ Tools: `mcp__viberadio__narrate`, `mcp__openrouter__generate-speech`, and
 | Identical gaps between sentences | Gap histogram from `silencedetect` | 200 to 500 ms micro-pauses; longer at paragraph breaks |
 | Dead pauses at stitched joins | `silencedetect` with `d=1.0` | Trim; regenerate with context |
 | Mispronounced names, acronyms, numbers | Transcribe the output and diff it against the script | Phonetic spelling, IPA where supported, numbers as words |
-| Tags or markup read aloud | Transcript diff | Use a model that reads tags; strip stray markup |
+| Tags or markup read aloud | Transcript diff | Use a model that acts on tags and does not speak them; strip stray markup |
 | Extra words or laughs | Transcript diff | Raise stability a little; clarify the line |
 | Dry, studio-less silence | Noise floor in gaps far below -80 dBFS | Room tone at about -50 to -60 dB under the voice |
-| Loudness off or clipping | `ffmpeg -i vo.wav -af ebur128 -f null -` | Normalize; true peak at -1 dBTP or lower |
+| Loudness off or clipping | `ffmpeg -i vo.wav -af ebur128=peak=true -f null -` (without `peak=true` it does not report true peak) | Normalize; true peak at -1 dBTP or lower |
 | Music fights the voice | Compare stem levels | Duck music 12 to 18 dB; choose a bed with room for speech |
 | Watery, over-denoised voice | Listen on headphones for warble | Less denoise; no double processing |
 | Same voice and hook in every video | Compare the last five scripts | Vary the hook; one brand voice, chosen on purpose |

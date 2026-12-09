@@ -293,13 +293,15 @@ Make what agents ship read as chosen, not generated. Start at the router.
 
 ## Talking-head video
 
-Cut the picture before you add graphics.
+Start with the router. It names the stage and the order. Cut and pace finish before a look check, jump cuts, emotion, speed, and graphics.
 
 | Skill | Job |
 | --- | --- |
-| [talking-head-edit](talking-head-edit/SKILL.md) | Cut dead air and set loudness. Writes the `keep` report. |
+| [talking-head-video](talking-head-video/SKILL.md) | Front door. Maps an ask to one stage and keeps the order. |
+| [talking-head-edit](talking-head-edit/SKILL.md) | Cut dead air, set pauses, and flag a look-away. A thinking face still needs a person. |
 | [talking-head-jumpcut](talking-head-jumpcut/SKILL.md) | Punch in at each jump cut. Run this before graphics. |
-| [talking-head-graphics](talking-head-graphics/SKILL.md) | Add the side panel, words, and paper sheets. |
+| [talking-head-emotion](talking-head-emotion/SKILL.md) | Change the feel of the real take. Writes `recommended_rate` and does not change the overall speed. |
+| [talking-head-graphics](talking-head-graphics/SKILL.md) | B-roll and titles on the locked picture. |
 
 ## Install
 

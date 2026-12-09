@@ -5,7 +5,7 @@ description: "Use to turn a finished talking-head video (application, pitch, exp
 
 # talking-head-graphics
 
-Adds graphics to a talking-head cut that is already tight. Run `talking-head-edit`
+Adds graphics to a talking-head cut that is already tight. The stage order is in [talking-head-video](../talking-head-video/SKILL.md). Run `talking-head-edit`
 first, then this. The look follows the paper-collage style of public Vox-style
 explainers: torn paper, tape, one flat colour per beat. A public
 skill that makes a whole film from generated clips is `alisa0808/vox-director`

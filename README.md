@@ -291,6 +291,16 @@ Make what agents ship read as chosen, not generated. Start at the router.
 | [ui-craft-review](ui-craft-review/SKILL.md) | Review a landing page or UI artifact against a craft floor — verbatim copy, banned words, tokenized styles, the a11y floor, motion rules, interaction states, and the 390px clip check. |
 | [ui-micro-interactions](ui-micro-interactions/SKILL.md) | Source and apply micro-interactions from real libraries (microkit.co, aicss.dev taxonomy, component.gallery) without over-animating. |
 
+## Talking-head video
+
+Cut the picture before you add graphics.
+
+| Skill | Job |
+| --- | --- |
+| [talking-head-edit](talking-head-edit/SKILL.md) | Cut dead air and set loudness. Writes the `keep` report. |
+| [talking-head-jumpcut](talking-head-jumpcut/SKILL.md) | Punch in at each jump cut. Run this before graphics. |
+| [talking-head-graphics](talking-head-graphics/SKILL.md) | Add the side panel, words, and paper sheets. |
+
 ## Install
 
 Via the [skills CLI](https://skills.sh). Skills live in this monorepo, so paths are `itsryanarmani/skills/<skill>`.

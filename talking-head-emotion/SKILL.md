@@ -71,14 +71,14 @@ A clean fact line is kept.
 
 ## Rung 3. One line, in your own cloned voice
 
-Own voice only, after rung 1 and rung 2, always labelled. A job or a sales video stays on rung 1 or 2. `--no-label` is a private draft. Dry run unless `--spend --i-am-the-speaker`.
+Own voice only, after rung 1 and rung 2, always labelled. A synthetic voice on a real face must always be disclosed. A job or a sales video stays on rung 1 or 2. `--no-label` is a private draft. Dry run unless `--spend --i-am-the-speaker`.
 
 ```bash
 python3 scripts/regen.py in.mp4 out.mp4 --line 12.4-14.6 --emotion excited \
   --voice-id-file voice.json --text "The numbers are in the report."
 ```
 
-`--cap-usd` (default 0.50) is speech plus lip-sync plus `~/.local/state/talking-head/spend.jsonl` (mode 600, `--spend-log` overrides), checked before any paid call. A bad `usd` refuses with no request. `--reuse-speech FILE` skips speech. `--api-base` is https unless loopback, and a redirect drops the key. Estimate speech at 14 characters per second; it must sit inside 0.85 to 1.15 of the span before any paid call. The label is at least 28 px, inside 16 px margins, for at least 2 s, white on near-black (7:1). Polls start at 1 s, back off to 5 s, and stop at 10 minutes. Verified 9 December 2026 from the WaveSpeed docs:
+`--cap-usd` (default 0.50) is speech plus lip-sync plus `~/.local/state/talking-head/spend.jsonl` (mode 600, `--spend-log` overrides), checked before any paid call. Lip-sync is `ceil(seconds) * 0.135`, so the default blocks any span over about 3.4 s (`0.50 / 0.135` is about 3.7, and 4 billed seconds cost $0.54). A missing or deleted log counts as $0, so deleting it resets the cap. A bad `usd` refuses with no request. `--reuse-speech FILE` skips speech. `--api-base` is https unless loopback, and a redirect drops the key when the host or the scheme changes. Estimate speech at 14 characters per second. Before the speech call, refuse only an estimate outside 0.5 to 1.6 of the span. The real speech length must sit inside 0.85 to 1.15 before lip-sync. Too short says to use longer text or a narrower span. Too long says to use shorter text or a wider span. The label is at least 28 px, inside 16 px margins, for at least 2 s, white on near-black (7:1). Polls start at 1 s, back off to 5 s, and stop at 10 minutes. Verified 9 December 2026 from the WaveSpeed docs:
 
 - Speech: `POST /api/v3/minimax/speech-2.6-hd`. A cloned MiniMax `voice_id` is accepted. `emotion` allows `happy`, `sad`, `angry`, `fearful`, `disgusted`, `surprised`, `neutral` (default `happy`). There is no `excited`. Map excited, warm, and confident to `happy`. Map calm and serious to `neutral`. `sad` and `surprised` keep those names. Price is $0.10 per 1,000 characters. Maximum text is 10,000 characters. The `sample_rate` table lists 8000, 16000, 22050, 24000, 32000, 44100. The prose also names 48000. Use 44100. Send `format` `wav` and `channel` `"1"`.
 - Lip-sync: `POST /api/v3/sync/lipsync-3` with `video` and `audio`. Price is $0.135 per second of input audio, rounded up. The price table lists up to 600 s ($81.00). The request schema states no maximum. Do not send a longer span.

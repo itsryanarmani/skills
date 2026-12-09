@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Rung 3 fails when a bad spend entry counts as zero, the label runs past a portrait
 # frame, a lip-sync POST that dies leaves no reservation, speech is bought before the
-# plan and the 14 character-per-second fit are checked, the spend log follows the
-# current folder, a redirect keeps Authorization, hide() leaves the key in the log,
-# the new voice starts more than 5 ms from the picture, --reuse-speech still calls
-# speech, or polling stops before 10 minutes.
+# plan and the fit are checked, the spend log follows the current folder, a redirect
+# keeps Authorization, hide() leaves the key in the log, the new voice starts more
+# than 5 ms off, --reuse-speech still calls speech, or polling stops before 10 minutes. Also when 65 characters over 6 s is refused or 4,000 over 3 s is bought, two reserves drop a row or the folded total disagrees, a read-only log uploads then traces, or a same-host scheme change keeps the key.
 # Rung 1 and rung 2. Synthetic clip. No network. No API key.
 # Fails if pitch moves, loudness misses, the 3-5 kHz share does not rise, a gap
 # or a silent file is accepted, or the re-record list is wrong. asetrate must fail.
@@ -130,8 +129,8 @@ def sh(*a):
 sh("-f", "lavfi", "-i", "sine=frequency=220:duration=1.2", "-ar", "44100", "canned.wav")
 sh("-f", "lavfi", "-i", "sine=frequency=220:duration=0.4", "-ar", "44100", "short.wav")
 sh("-f", "lavfi", "-i", "color=c=blue:s=64x64:r=10:d=2", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-an", "canned.mp4")
-sh("-f", "lavfi", "-i", "color=c=black:s=640x360:r=30:d=5,format=rgb24,geq=r='255*mod(T\\,1)':g=0:b=0",
-   "-i", "room.wav", "-af", "apad=whole_dur=5", "-t", "5", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "face.mp4")
+sh("-f", "lavfi", "-i", "color=c=black:s=640x360:r=30:d=8,format=rgb24,geq=r='255*mod(T\\,1)':g=0:b=0",
+   "-i", "room.wav", "-af", "apad=whole_dur=8", "-t", "8", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "face.mp4")
 def portrait(path, w, h):
     sh("-f", "lavfi", "-i", f"color=c=black:s={w}x{h}:r=10:d=3.2", "-f", "lavfi", "-i", "sine=frequency=180:duration=3.2",
        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", path)
@@ -218,6 +217,12 @@ def onset(path):
     return None
 def rows(path):
     return [json.loads(ln) for ln in open(path) if ln.strip()] if os.path.exists(path) else []
+def folded(path):
+    book = {}
+    for r in rows(path):
+        if "usd" in r and r.get("id"): book[r["id"]] = dict(r)
+        elif r.get("id") in book and "status" in r: book[r["id"]]["status"] = r["status"]
+    return list(book.values())
 def pix(path, t, x, y):
     w, h, raw = frame(path, t); i = (min(y, h - 1) * w + min(x, w - 1)) * 3; return raw[i]
 spec = importlib.util.spec_from_file_location("regenmod", regen); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
@@ -247,8 +252,15 @@ slow = run(pay + ["--spend-log", "slow.jsonl"], "slow.mp4", poll=None); st["slow
 gaps = [st["polls"][n + 1] - st["polls"][n] for n in range(len(st["polls"]) - 1)]; os.makedirs("other", exist_ok=True)
 os.makedirs(os.path.dirname(logp), exist_ok=True); open(logp, "w").write('{"usd": 10, "status": "reserved"}\n'); os.chmod(logp, 0o600); m = mark(); away = run(pay, cwd="other"); n = mark()
 p1080 = run(pay + ["--spend-log", "p1080.jsonl"], "out1080.mp4", src="p1080.mp4"); p720 = run(pay + ["--spend-log", "p720.jsonl"], "out720.mp4", src="p720.mp4")
-lip_rows = [r for r in rows("lip.jsonl") if r.get("model") == "sync/lipsync-3"]
-logs = "".join(p.stdout + p.stderr for p in (dry, consent, edge, http, picked, spend, plain, short, plan, wide, waste, prior, fail, redir, leak, reuse, slow, away))
+a65 = mark(); ok65 = run(pay + ["--spend-log", "ok65.jsonl"], "ok65.mp4", "0.4-6.4", "x" * 65); b65 = mark()
+open("ro.jsonl", "w").close(); os.chmod("ro.jsonl", 0o400); aro = mark(); ro = run(pay + ["--spend-log", "ro.jsonl"]); bro = mark()
+open("go.txt", "w").write("0"); renv = os.environ.copy(); renv["THEMO_RACE_S"] = "0.4"; renv["HOME"] = home
+rcode = "import importlib.util,sys,time; s=importlib.util.spec_from_file_location('r',sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)\nwhile open(sys.argv[5]).read().strip()!='1': time.sleep(0.01)\nm.reserve(sys.argv[2],'m',float(sys.argv[3]),float(sys.argv[4]),'m')"
+rps = [subprocess.Popen([sys.executable, "-c", rcode, regen, "race.jsonl", "0.20", "0.30", "go.txt"], env=renv, stderr=subprocess.DEVNULL) for _ in range(2)]
+time.sleep(0.5); open("go.txt", "w").write("1"); rcs = sorted(p.wait() for p in rps)
+race_usd = sum(r["usd"] for r in rows("race.jsonl") if "usd" in r); race_fold = mod.fold("race.jsonl")
+lip_rows = [r for r in folded("lip.jsonl") if r.get("model") == "sync/lipsync-3"]
+logs = "".join(p.stdout + p.stderr for p in (dry, consent, edge, http, picked, spend, plain, short, plan, wide, waste, prior, fail, redir, leak, reuse, slow, away, ok65, ro))
 src_d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "face.mp4"], text=True))
 def stream_dur(path, sel):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", sel, "-show_entries", "stream=duration", "-of", "csv=p=0", path], text=True))
@@ -258,8 +270,8 @@ checks = {
     "caps_of_0_negative_nan_inf_refuse": all(caps) and n1 == n0, "consent_required": consent.returncode != 0 and n1 == n0,
     "edge_span_refuses_before_any_call": edge.returncode != 0 and n1 == n0, "http_base_refused": http.returncode != 0 and "https" in http.stderr and n1 == n0,
     "span_keeps_the_line_at_the_start": f"text_chars: {len('alpha starts here beta is next')}" in picked.stdout,
-    "bad_fit_refuses_before_lipsync": short.returncode != 0 and "wider span" in short.stderr and between(a, b, "/speech-2.6-hd") and not between(a, b, "/lipsync-3"),
-    "plan_cap_spends_nothing": plan.returncode != 0 and "total" in plan.stderr and c == b and not rows("plan.jsonl"), "fit_estimate_spends_nothing": wide.returncode != 0 and "chars/s" in wide.stderr and d == c and not rows("wide.jsonl"),
+    "bad_fit_refuses_before_lipsync": short.returncode != 0 and "narrower span" in short.stderr and between(a, b, "/speech-2.6-hd") and not between(a, b, "/lipsync-3"),
+    "plan_cap_spends_nothing": plan.returncode != 0 and "total" in plan.stderr and c == b and not rows("plan.jsonl"), "fit_estimate_spends_nothing": wide.returncode != 0 and "chars/s" in wide.stderr and "wider span" in wide.stderr and d == c and not rows("wide.jsonl"),
     "oversize_text_under_half_dollar_spends_nothing": waste.returncode != 0 and e == d and not rows("waste.jsonl"), "spend_log_is_per_user_and_mode_600": mode == 0o600 and not os.path.exists("spend.jsonl") and away.returncode != 0 and n == m,
     "prior_spend_counts": prior.returncode != 0 and "total" in prior.stderr and f == e, "bad_spend_log_refuses": bad_ok and g == f,
     "reserved_counts_toward_cap": held.returncode != 0 and h == g, "redirect_strips_authorization": redir.returncode != 0 and st["hit2"] and st["auth"] is None,
@@ -274,6 +286,10 @@ checks = {
     "CONTROL: no-label span fails the label check": plain.returncode == 0 and "private draft" in plain.stderr and label_box("nolabel.mp4", 1.5) is None,
     "frame_before_the_span_matches_its_time": spend.returncode == 0 and abs(pix("out.mp4", 0.2, 200, 40) - 255 * 0.2) <= 25, "frame_after_the_span_matches_its_time": spend.returncode == 0 and abs(pix("out.mp4", 2.5, 200, 40) - 255 * 0.5) <= 25,
     "CONTROL: a shifted expectation is rejected": spend.returncode == 0 and abs(pix("out.mp4", 2.5, 200, 40) - 255 * 0.2) > 25,
+    "normal_65_over_6s_passes_precheck": between(a65, b65, "/speech-2.6-hd") and not between(a65, b65, "/lipsync-3"),
+    "one_reserve_wins": rcs == [0, 1] and abs(race_fold - race_usd) < 1e-9 and abs(race_fold - 0.20) < 1e-9,
+    "readonly_log_exits_2_before_upload": ro.returncode == 2 and "not writable" in ro.stderr and aro == bro,
+    "scheme_change_strips_authorization": not mod.same_origin("https://api.example/a", "http://api.example/a") and mod.same_origin("http://127.0.0.1/a", "http://127.0.0.1/b"),
 }
 prior_v = json.load(open(verdict_path)); prior_v["checks"].update(checks); prior_v["pass"] = all(prior_v["checks"].values())
 json.dump(prior_v, open(verdict_path, "w"), indent=2); failed = [name for name, ok in checks.items() if not ok]

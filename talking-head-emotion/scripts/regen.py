@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-import argparse, json, math, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+import argparse, fcntl, json, math, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import lines as lines_mod  # same folder: transcript loader
-TTS_MODEL, LIP_MODEL = "minimax/speech-2.6-hd", "sync/lipsync-3"
-TTS_PATH, LIP_PATH = "/api/v3/minimax/speech-2.6-hd", "/api/v3/sync/lipsync-3"
+TTS_MODEL, LIP_MODEL = "minimax/speech-2.6-hd", "sync/lipsync-3"; TTS_PATH, LIP_PATH = "/api/v3/minimax/speech-2.6-hd", "/api/v3/sync/lipsync-3"
 TO_MINIMAX = {"excited": "happy", "warm": "happy", "confident": "happy", "calm": "neutral",
               "serious": "neutral", "sad": "sad", "surprised": "surprised"}
 HIDDEN, CAPTION, CPS = [], "Voice partly AI-generated", 14.0
@@ -19,68 +17,70 @@ def hide(text):
     for secret in HIDDEN:
         if secret: text = text.replace(secret, "[redacted]")
     return text
-def die(msg, code=1):
-    sys.stderr.write(hide(msg) + "\n"); sys.exit(code)
+def die(msg, code=1): sys.stderr.write(hide(msg) + "\n"); sys.exit(code)
 def run(cmd):
-    p = subprocess.run(cmd, capture_output=True, text=True)
-    if p.returncode != 0: die(p.stderr[-1500:])
-    return p
-def ff(*args):
-    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args])
-def dur(path):
-    return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]).stdout)
+    p = subprocess.run(cmd, capture_output=True, text=True); return p if p.returncode == 0 else die(p.stderr[-1500:])
+def ff(*args): run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args])
+def dur(path): return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]).stdout)
 def probe(path, entries, select=None):
-    cmd = ["ffprobe", "-v", "error"] + (["-select_streams", select] if select else [])
-    return run(cmd + ["-show_entries", entries, "-of", "csv=p=0", path]).stdout.strip()
-def costs(text, seconds):
-    return len(text) / 1000 * 0.10, math.ceil(max(seconds, 0.001)) * 0.135
-def default_log():
-    return os.path.join(os.path.expanduser("~"), ".local", "state", "talking-head", "spend.jsonl")
+    cmd = ["ffprobe", "-v", "error"] + (["-select_streams", select] if select else []); return run(cmd + ["-show_entries", entries, "-of", "csv=p=0", path]).stdout.strip()
+def costs(text, seconds): return len(text) / 1000 * 0.10, math.ceil(max(seconds, 0.001)) * 0.135
+def default_log(): return os.path.join(os.path.expanduser("~"), ".local", "state", "talking-head", "spend.jsonl")
 def ensure_log(path):
-    folder = os.path.dirname(path)
-    if folder: os.makedirs(folder, mode=0o700, exist_ok=True)
+    if os.path.dirname(path): os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
     if not os.path.exists(path): os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600)); os.chmod(path, 0o600)
-def spent(path):
-    total = 0.0  # a bad row refuses; treating it as zero let NaN and negatives through
-    if not os.path.exists(path): return total
-    for n, line in enumerate(open(path), 1):
+def add_usd(row, n, total, seen):
+    try: usd = float(row["usd"])
+    except (TypeError, ValueError): die(f"spend log line {n} is not a finite non-negative amount", 2)
+    if isinstance(row.get("usd"), bool) or not math.isfinite(usd) or usd < 0: die(f"spend log line {n} is not a finite non-negative amount", 2)
+    rid = row.get("id")
+    if rid is None: return total + usd, seen
+    if rid in seen: die(f"spend log line {n} repeats a reservation", 2)
+    seen[rid] = usd; return total, seen
+def fold_text(text):
+    total, seen = 0.0, {}  # one usd per id; a later status row does not add dollars
+    for n, line in enumerate(text.splitlines(), 1):
         if not line.strip(): continue
-        try:
-            row, usd = json.loads(line), None; usd = float(row["usd"])
-        except (json.JSONDecodeError, TypeError, ValueError, KeyError, AttributeError):
-            die(f"spend log line {n} is unreadable", 2)
-        if isinstance(row.get("usd"), bool) or not math.isfinite(usd) or usd < 0: die(f"spend log line {n} is not a finite non-negative amount", 2)
-        total += usd
-    return total
-def reserve(path, model, usd):
-    ensure_log(path)
-    with open(path, "a") as handle:
-        handle.write(json.dumps({"model": model, "usd": round(usd, 4), "status": "reserved"}) + "\n")
-def mark(path, model, status):
-    rows = [ln for ln in open(path).read().splitlines() if ln.strip()]
-    for i in range(len(rows) - 1, -1, -1):
-        row = json.loads(rows[i])
-        if row.get("model") == model and row.get("status") == "reserved":
-            row["status"] = status; rows[i] = json.dumps(row)
-            open(path, "w").write("\n".join(rows) + "\n")
-            return
-    die("no reservation to update")
-def allow(path, usd, cap, name):
-    so_far = spent(path)
-    if so_far + usd > cap + 1e-9: die(f"refusing {name} at ${usd:.4f}; logged ${so_far:.4f} plus this call is over the ${cap:.2f} total cap")
+        try: row = json.loads(line)
+        except json.JSONDecodeError: die(f"spend log line {n} is unreadable", 2)
+        if not isinstance(row, dict) or ("usd" not in row and (not isinstance(row.get("id"), str) or not isinstance(row.get("status"), str) or row["id"] not in seen)): die(f"spend log line {n} is unreadable", 2)
+        if "usd" in row: total, seen = add_usd(row, n, total, seen)
+    return total + sum(seen.values())
+def fold(path):
+    if not os.path.exists(path): return 0.0
+    try: return fold_text(open(path).read())
+    except OSError: die("the spend log is not writable", 2)
+def lock(path):
+    try: ensure_log(path); handle = open(path, "a+")
+    except OSError: die("the spend log is not writable", 2)
+    fcntl.flock(handle.fileno(), fcntl.LOCK_EX); return handle
+def release(handle): fcntl.flock(handle.fileno(), fcntl.LOCK_UN); handle.close()
+def touch_log(path): release(lock(path))
+def reserve(path, model, usd, cap, name):
+    handle = lock(path)
+    try:
+        handle.seek(0); so_far = fold_text(handle.read())
+        if os.environ.get("THEMO_RACE_S"): time.sleep(float(os.environ["THEMO_RACE_S"]))  # tests open the race window
+        if so_far + usd > cap + 1e-9: die(f"refusing {name} at ${usd:.4f}; logged ${so_far:.4f} plus this call is over the ${cap:.2f} total cap")
+        rid = f"{os.getpid()}-{time.time_ns()}"
+        handle.seek(0, os.SEEK_END); handle.write(json.dumps({"id": rid, "model": model, "usd": round(usd, 4), "status": "reserved"}) + "\n"); handle.flush(); os.fsync(handle.fileno())
+        return rid
+    finally: release(handle)
+def mark(path, rid, status):
+    handle = lock(path)
+    try: handle.write(json.dumps({"id": rid, "status": status}) + "\n"); handle.flush(); os.fsync(handle.fileno())
+    finally: release(handle)
 def request(url, key, data=None, content_type=None, auth=True, trap=False):
     req = urllib.request.Request(url, data=data, method="POST" if data is not None else "GET")
     if auth and key: req.add_header("Authorization", "Bearer " + key)
     if content_type: req.add_header("Content-Type", content_type)
-    host = urllib.parse.urlparse(url).netloc
     class Strip(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             new = super().redirect_request(req, fp, code, msg, headers, newurl)
-            if new is not None and urllib.parse.urlparse(newurl).netloc != host: new.remove_header("Authorization")
+            if new is not None and not same_origin(req.get_full_url(), newurl): new.remove_header("Authorization")
             return new
     try:
-        with urllib.request.build_opener(Strip).open(req, timeout=60) as res:
-            raw = res.read()
+        with urllib.request.build_opener(Strip).open(req, timeout=60) as res: raw = res.read()
     except urllib.error.HTTPError as err:
         msg = f"HTTP {err.code} for {urllib.parse.urlparse(url).path}\n" + err.read().decode("utf-8", "replace")[:500]
         if trap: raise Sent(msg)
@@ -90,6 +90,7 @@ def request(url, key, data=None, content_type=None, auth=True, trap=False):
     if raw[:1] in (b"{", b"["):
         body = json.loads(raw.decode()); return body.get("data", body) if isinstance(body, dict) else body
     return raw
+def same_origin(a, b): pa, pb = map(urllib.parse.urlparse, (a, b)); return (pa.scheme, pa.netloc) == (pb.scheme, pb.netloc)
 def upload(base, key, path):
     boundary, payload, name = "----themoBoundary", open(path, "rb").read(), os.path.basename(path)
     body = b"".join([f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n".encode(),
@@ -98,25 +99,21 @@ def upload(base, key, path):
     url = data.get("download_url") or data.get("url")
     if not url: die("upload returned no download_url")
     return url
-def poll_delays():
-    """Every host: start at 1s, back off to 5s, stop at 10 minutes."""
+def poll_delays():  # start at 1s, back off to 5s, stop at 10 minutes
     delay, waited = 1.0, 0.0
     while waited < 600 - 1e-9:
-        step = min(delay, 5.0, 600 - waited)
-        yield step
-        waited += step; delay = min(5.0, delay * 2)
+        step = min(delay, 5.0, 600 - waited); yield step; waited += step; delay = min(5.0, delay * 2)
 def pause(delay):
-    raw = os.environ.get("THEMO_POLL_S")  # tests set 0; a real run uses the schedule
-    time.sleep(delay if raw is None else float(raw))
+    raw = os.environ.get("THEMO_POLL_S"); time.sleep(delay if raw is None else float(raw))  # tests set 0
 def submit_and_poll(base, key, path, payload, log_path, model, usd, cap):
-    allow(log_path, usd, cap, model); reserve(log_path, model, usd)  # before the POST, so a 502 is still on the books
+    rid = reserve(log_path, model, usd, cap, model)  # check and reserve under one lock, before the POST
     try:
         data = request(base + path, key, json.dumps(payload).encode(), "application/json", trap=True)
     except Sent as err:
-        mark(log_path, model, "failed-after-send"); die(str(err))
+        mark(log_path, rid, "failed-after-send"); die(str(err))
     pred = data.get("id") if isinstance(data, dict) else None
-    if not pred: mark(log_path, model, "failed-after-send"); die("submit returned no prediction id")
-    mark(log_path, model, "charged"); sys.stderr.write(f"prediction {pred}\n")
+    if not pred: mark(log_path, rid, "failed-after-send"); die("submit returned no prediction id")
+    mark(log_path, rid, "charged"); sys.stderr.write(f"prediction {pred}\n")
     for delay in poll_delays():
         got = request(f"{base}/api/v3/predictions/{pred}/result", key); status = got.get("status")
         if status == "completed":
@@ -128,20 +125,15 @@ def submit_and_poll(base, key, path, payload, log_path, model, usd, cap):
     die(f"prediction {pred} did not finish; it may still be billed")
 def download(url, dst):
     raw = request(url, "", auth=False) if isinstance(url, str) and url.startswith("http") else None
-    if not isinstance(raw, (bytes, bytearray)): die("download URL did not return a file")
-    open(dst, "wb").write(raw)
+    open(dst, "wb").write(raw) if isinstance(raw, (bytes, bytearray)) else die("download URL did not return a file")
 def atempo_af(src_s, dst_s):
     rate, parts = src_s / dst_s, []
-    while rate > 2:
-        parts.append("atempo=2"); rate /= 2
-    while rate < 0.5:
-        parts.append("atempo=0.5"); rate /= 0.5
-    parts.append(f"atempo={rate:.5f}")
-    return ",".join(parts)
+    while rate > 2: parts.append("atempo=2"); rate /= 2
+    while rate < 0.5: parts.append("atempo=0.5"); rate /= 0.5
+    parts.append(f"atempo={rate:.5f}"); return ",".join(parts)
 def rms_db(path):
     p = run(["ffmpeg", "-hide_banner", "-i", path, "-af", "astats=measure_overall=1", "-f", "null", "-"])
-    hits = [ln for ln in p.stderr.splitlines() if "RMS level dB:" in ln]
-    if not hits: die("ffmpeg printed no RMS level")
+    hits = [ln for ln in p.stderr.splitlines() if "RMS level dB:" in ln] or die("ffmpeg printed no RMS level")
     return float(hits[-1].rsplit(":", 1)[1])
 def fit_audio(src, dst, seconds, neighbour):
     fitted = dst + ".fit.wav"
@@ -158,22 +150,18 @@ def fit_audio(src, dst, seconds, neighbour):
 def glyph_rows(text):
     rows = [[] for _ in range(7)]
     for ch in text:
-        for i, bits in enumerate(GLYPH[ch]):
-            rows[i].extend((bits >> b) & 1 for b in (4, 3, 2, 1, 0)); rows[i].append(0)
+        for i, bits in enumerate(GLYPH[ch]): rows[i].extend((bits >> b) & 1 for b in (4, 3, 2, 1, 0)); rows[i].append(0)
     return rows
 def label_layout(frame_w, frame_h):
     avail, target = frame_w - 32, max(28, int(round(frame_h * 0.04)))  # shrink, or wrap, never under 28 px
-    def drawn(text, px):
-        return round(len(text) * 6 * px / 7)
-    def pick(px, lines):
-        return px >= 28 and all(drawn(text, px) <= avail for text in lines)
+    def drawn(text, px): return round(len(text) * 6 * px / 7)
+    def pick(px, lines): return px >= 28 and all(drawn(text, px) <= avail for text in lines)
     if pick(target, [CAPTION]): return [CAPTION], target
     shrunk = int(avail * 7 / (len(CAPTION) * 6))
     if pick(shrunk, [CAPTION]): return [CAPTION], shrunk
     cut = min((i for i, ch in enumerate(CAPTION) if ch == " "), key=lambda i: abs(i - len(CAPTION) / 2))
     lines, px = [CAPTION[:cut], CAPTION[cut + 1:]], target
-    while px > 28 and not pick(px, lines):
-        px -= 1
+    while px > 28 and not pick(px, lines): px -= 1
     if not pick(px, lines): die("the label does not fit this frame")
     return lines, px
 def write_caption(path, lines):
@@ -182,23 +170,19 @@ def write_caption(path, lines):
         if n: stacked.append([0] * width)
         stacked.extend(row + [0] * (width - len(row)) for row in block)
     rgb = bytearray()
-    for row in stacked:
-        rgb += b"".join(b"\xff\xff\xff" if on else b"\x08\x08\x08" for on in row)
-    open(path, "wb").write(f"P6\n{width} {len(stacked)}\n255\n".encode() + rgb)
-    return len(stacked)
+    for row in stacked: rgb += b"".join(b"\xff\xff\xff" if on else b"\x08\x08\x08" for on in row)
+    open(path, "wb").write(f"P6\n{width} {len(stacked)}\n255\n".encode() + rgb); return len(stacked)
 def need_room(src, start, end):
     total, fps = dur(src), video_fps(src)
     if end > total + 0.02: die("the line runs past the end of the file")
     pre, span = round(start * fps), round((end - start) * fps)
     if min(pre, span, round(total * fps) - pre - span) < 1: die("the line needs picture before it and after it")
 def video_fps(path):
-    num, den = (probe(path, "stream=r_frame_rate", "v:0").split("/") + ["1"])[:2]
-    return float(num) / float(den)
+    num, den = (probe(path, "stream=r_frame_rate", "v:0").split("/") + ["1"])[:2]; return float(num) / float(den)
 def frame_size(path):
-    w, h = probe(path, "stream=width,height", "v:0").split(",")
-    return int(w), int(h)
-def ok_rate(ratio):
-    return 0.85 <= ratio <= 1.15
+    w, h = probe(path, "stream=width,height", "v:0").split(","); return int(w), int(h)
+def fit_hint(ratio, lo, hi):
+    return "" if lo <= ratio <= hi else "longer text or a narrower span" if ratio < lo else "shorter text or a wider span"
 def splice(src, dst, start, end, voice_wav, face_mp4, label):
     total, fps, width, height = dur(src), video_fps(src), *frame_size(src)
     work = tempfile.mkdtemp(prefix="theregen-")
@@ -239,8 +223,7 @@ def splice(src, dst, start, end, voice_wav, face_mp4, label):
 def load_voice(path):
     data = json.load(open(path)); voice = data.get("voice_id") or data.get("id") or data.get("custom_voice_id")
     if not voice: die("voice id file has no voice_id")
-    HIDDEN.append(str(voice))
-    return str(voice)
+    HIDDEN.append(str(voice)); return str(voice)
 def main():
     ap = argparse.ArgumentParser(description="Regenerate one talking-head line. Dry run unless --spend.")
     ap.add_argument("src"); ap.add_argument("out"); ap.add_argument("--line", required=True)
@@ -273,13 +256,14 @@ def main():
     if not key: die("WAVESPEED_API_KEY is not set", 2)
     HIDDEN.append(key)
     if args.reuse_speech:
-        ratio = dur(args.reuse_speech) / span
-        if not ok_rate(ratio): die(f"the voice is {dur(args.reuse_speech):.2f}s on a {span:.2f}s span (rate {ratio:.2f}). Use shorter text or a wider span.")
+        ratio = dur(args.reuse_speech) / span; hint = fit_hint(ratio, 0.85, 1.15)
+        if hint: die(f"the voice is {dur(args.reuse_speech):.2f}s on a {span:.2f}s span (rate {ratio:.2f}). Use {hint}.")
     else:
-        ratio = (len(text) / CPS) / span
-        if not ok_rate(ratio): die(f"the text is {len(text)} characters on a {span:.2f}s span ({len(text) / span:.1f} chars/s, rate {ratio:.2f}). Use shorter text or a wider span.")
-    so_far = spent(log_path)
+        ratio = (len(text) / CPS) / span; hint = fit_hint(ratio, 0.5, 1.6)
+        if hint: die(f"the text is {len(text)} characters on a {span:.2f}s span ({len(text) / span:.1f} chars/s, rate {ratio:.2f}). Use {hint}.")
+    so_far = fold(log_path)
     if so_far + tts_usd + lip_usd > args.cap_usd + 1e-9: die(f"refusing the plan at ${tts_usd + lip_usd:.4f}; logged ${so_far:.4f} plus this plan is over the ${args.cap_usd:.2f} total cap")
+    touch_log(log_path)  # before any network call; a read-only log exits 2 here
     work = tempfile.mkdtemp(prefix="theregen-")
     try:
         span_v, voice_wav = os.path.join(work, "span.mp4"), os.path.join(work, "voice.wav")
@@ -295,8 +279,8 @@ def main():
             }, log_path, TTS_MODEL, tts_usd, args.cap_usd); download(audio_url, voice_wav)
         shutil.copy(voice_wav, kept)
         try:
-            voice_s, fit = dur(voice_wav), dur(voice_wav) / span
-            if not args.reuse_speech and not ok_rate(fit): die(f"the voice is {voice_s:.2f}s on a {span:.2f}s span (rate {fit:.2f}). Use shorter text or a wider span.")
+            voice_s, fit = dur(voice_wav), dur(voice_wav) / span; hint = fit_hint(fit, 0.85, 1.15)
+            if not args.reuse_speech and hint: die(f"the voice is {voice_s:.2f}s on a {span:.2f}s span (rate {fit:.2f}). Use {hint}.")
             nb, fitted = os.path.join(work, "nb.wav"), os.path.join(work, "fitted.wav")
             ff("-ss", f"{max(0.0, start_s - 0.4):.3f}", "-t", "0.4", "-i", args.src, "-vn", "-ar", "48000", nb)
             fit_audio(voice_wav, fitted, span, nb)

@@ -65,15 +65,17 @@ def blank_url(m):
 
 def check(text):
     clean = strip_ignored(text)
-    # CJK has no spaces: count two characters as one word.
     cjk = len(re.findall(r"[\u3400-\u9fff\uf900-\ufaff]", clean))
     words = len(re.findall(r"\b\w+\b", re.sub(r"[\u3400-\u9fff\uf900-\ufaff]+", " ", clean))) + cjk // 2
-    hits = []
-    for pid, sev, rx, msg in COMPILED:
-        for m in rx.finditer(clean):
-            line = clean.count("\n", 0, m.start()) + 1
-            hits.append({"id": pid, "severity": sev, "line": line,
-                         "match": m.group(0).strip()[:60], "message": msg})
+    found = sorted(((m.start(), m.end(), -WEIGHT[sev], pid, sev, msg, m.group(0))
+                    for pid, sev, rx, msg in COMPILED for m in rx.finditer(clean)))
+    hits, end = [], -1
+    for start, stop, _, pid, sev, msg, text in found:  # one phrase scores once
+        if start < end:
+            continue
+        end = stop
+        hits.append({"id": pid, "severity": sev, "line": clean.count("\n", 0, start) + 1,
+                     "match": text.strip()[:60], "message": msg})
     hits.sort(key=lambda h: (h["line"], h["id"]))
     penalty = sum(WEIGHT[h["severity"]] for h in hits)
     density = round(penalty * 100 / max(words, 1), 2)
@@ -101,7 +103,8 @@ def render(result, label, limit=25):
 PUBLISH_KEYS = {"body", "description", "content", "text", "message", "comment",
                 "notes", "title", "summary", "post", "caption"}
 GH_TEXT_FLAGS = {"--body": "v", "-b": "v", "--title": "v", "-t": "v", "--notes": "v",
-                 "-n": "v", "--body-file": "f", "-F": "f", "--notes-file": "f"}
+                 "-n": "v", "--body-file": "f", "-F": "f", "--notes-file": "f",
+                 "--template": "f", "-T": "f"}
 GH_PUBLISH = {("pr", "create"), ("pr", "edit"), ("pr", "comment"), ("pr", "review"),
               ("issue", "create"), ("issue", "edit"), ("issue", "comment"),
               ("release", "create"), ("release", "edit")}

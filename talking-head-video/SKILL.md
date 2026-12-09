@@ -33,14 +33,15 @@ with graphics.
 | 2 | pace | yes | Set each remaining pause by its meaning. Apply `beats.json` `"cut"` once, on the source timeline. |
 | 3 | look | no | Flag a head turn or a missing face. A person reads the sheets for a thinking face, which the tool cannot see. |
 | 4 | jumpcut | no | Wide, then punch-in, on each segment in the pace `keep` list. After speed, nothing can write that list. |
-| 5 | emotion | rung 3 can | Presets, then a re-record list, then a cloned voice. Lip-sync follows the picture. |
+| 5 | emotion | no | Does not change the overall speed. Writes `recommended_rate`. The speed stage, or `talking-head-graphics/scripts/render.sh --pace`, applies it. Rung 3 is pending. |
 | 6 | speed | yes | 1.05 to 1.12 times. Pitch stays the same. The frame rate stays the source `r_frame_rate`. Skipped when graphics is enabled. |
 | 7 | graphics | if you set `--end` | B-roll and type. `render.sh --pace` applies the speed. The input is the pre-speed file. |
 | 8 | qa | no | Measure the master. |
 
-Cut, pace, and speed change timing. Emotion rung 3 and graphics `--end` can
-change it too. The next stage must read the new file. There is no retakes
-stage.
+Cut, pace, and speed change timing. Graphics `--end` can change it too.
+Emotion does not change the overall speed. It writes `recommended_rate`,
+which the speed stage or `talking-head-graphics/scripts/render.sh --pace`
+applies. The next stage must read the new file. There is no retakes stage.
 
 ## Pause length and speed
 
@@ -76,6 +77,7 @@ talking-head --dir project run --until look
 # Read project/03-look/*.jpg. A thinking face is not in the flags.
 # Add each flagged source span to beats.json "cut", then:
 talking-head --dir project pace --beats project/beats.json
+talking-head --dir project enable qa
 talking-head --dir project run --until qa --accept-look
 talking-head --dir project status
 ```
@@ -186,7 +188,7 @@ Do not send frames or audio to a model to find silences.
 | cut, pace, look | [talking-head-edit](../talking-head-edit/SKILL.md) | `scripts/tidy.sh`, `scripts/pace.py`, `scripts/look.py` |
 | speed | `talking-head speed` | ffmpeg `atempo`, frame rate from `r_frame_rate`, libx264 crf 18 |
 | jumpcut | [talking-head-jumpcut](../talking-head-jumpcut/SKILL.md) | `scripts/jumpcut.py` |
-| emotion | [talking-head-emotion](../talking-head-emotion/SKILL.md) | `scripts/energy.py`, `scripts/lines.py`, `scripts/regen.py` |
+| emotion | [talking-head-emotion](../talking-head-emotion/SKILL.md) | `scripts/energy.py`, `scripts/lines.py`. Rung 3 (`scripts/regen.py`) is pending (skills PR #1011). The CLI stops and prints that missing path until it lands. |
 | graphics | [talking-head-graphics](../talking-head-graphics/SKILL.md) | `scripts/prep.sh`, `scripts/build.py`, `scripts/cutouts.sh`, `scripts/render.sh` |
 | qa | [ad-audio-qa](https://github.com/itsryanarmani/scripts/blob/main/ad-audio-qa.md) | `ad-audio-qa`, plus each stage verdict |
 
@@ -208,11 +210,13 @@ Jumpcut: `jumpcut.py IN OUT --report REPORT [--emphasis emph.json]`. `REPORT`
 is the pace report when pace is enabled, otherwise `01-cut.report.json`. It
 is not a file the jumpcut stage creates.
 
-Emotion, one rung at a time:
+Emotion, one rung at a time. Rung 1 does not change the overall speed. It
+writes `recommended_rate`. The speed stage, or
+`talking-head-graphics/scripts/render.sh --pace`, applies that rate.
 
-1. `energy.py IN --emotion NAME --json OUT.json` — rate, EQ, compression, pause targets.
-2. `lines.py IN --emotion NAME --json OUT.json` — lines to re-record.
-3. `regen.py IN OUT --emotion NAME` — cloned voice and lip-sync. Dry run is the default. It needs a cap, consent, and a synthetic-voice label. The command does not pass `--apply`.
+1. `energy.py SRC OUT --emotion NAME [--sections SECTIONS.json]` — `SRC` and `OUT` are videos. Writes `OUT` and `OUT.pace.json` (that file holds `recommended_rate`). No `--json` flag.
+2. `lines.py TRANSCRIPT --emotion NAME` — `TRANSCRIPT` is the `.transcript.txt` or whisper word JSON the cut or pace stage wrote, not a video. No `--json` flag.
+3. Rung 3 is pending. `regen.py` is not on main yet (skills PR #1011). The CLI stops and prints the missing script's path until it lands. It does not pass `--apply`.
 
 Graphics: `prep.sh`, then edit `build.py`, then `cutouts.sh`, then
 `render.sh --pace RATE`. The input is the file from before speed. When

@@ -28,7 +28,7 @@ A4. **Vague attribution** [hum][aaw][nas][stop][vale][st] - "Experts argue", "St
 Bad: "Experts believe it plays a crucial role." Fix: name the real study and link it, or cut the claim. Do not write a source you cannot cite.
 
 A5. **Notability name-dropping** [hum][aaw] - a list of prestige outlets or followers stands in for what the person said. Also "historical analogy stacking" (printing press, telegraph, internet).
-Bad: "Cited in the NYT, BBC, and FT, with 500,000 followers." Fix: "In a 2024 NYT interview she argued X."
+Bad: "Cited in the NYT, BBC, and FT, with 500,000 followers." Fix: state what she said, from the source you have: "In her FT column she argued that rents follow wages." If you have no source, cut the line.
 
 A6. **Vague third-party validation** [aaw] - "independent testing confirms", "analysts agree" with no name. Keep named, checkable audits.
 Bad: "Third-party benchmarks show we lead." Fix: "SOC 2 Type II, audited by <named firm>."
@@ -215,7 +215,7 @@ C7. **Throat-clearing hedges** [aaw][nas][vale][stop] - "It's important to note 
 C8. **Confidence-calibration adverbs** [aaw][vale][stop] - Notably, Interestingly, Importantly, Significantly, Crucially, Surprisingly, Undoubtedly, Certainly. Tell the reader how to feel instead of showing the fact. One in 2,000 words is fine.
 
 C9. **Passive voice and subjectless fragments** [hum][stop][zh][aaw][st][vale] - hides the actor; "No config needed." Active voice when the actor matters. Terse registers (README feature lists, changelogs, commit subjects) are exempt; passive is correct when the actor is unknown.
-Bad: "The results are preserved automatically." Fix: "The system saves the results."
+Bad: "The config is loaded by the CLI at start." Fix: "The CLI loads the config at start."
 
 C10. **Verb-phrase nominalization** [nas] - "made a decision", "has the ability to", "conducted an analysis". Use the verb.
 

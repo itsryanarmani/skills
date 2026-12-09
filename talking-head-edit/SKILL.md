@@ -10,7 +10,7 @@ measures its own output. No model runs during the edit. Measured November 2026
 on two 1080p ProRes files (97 s and 108 s), Apple-silicon laptop.
 
 For short vertical ads use `ad-video-editing`; for product demos,
-`ship-demo-video`. This skill adds no graphics.
+`ship-demo-video`. This skill adds no graphics. The full stage order is in [talking-head-video](../talking-head-video/SKILL.md).
 
 ## Run it
 

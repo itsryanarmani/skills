@@ -151,16 +151,12 @@ def gh_argv_texts(argv):
         argv = argv[1:]
     if not argv or os.path.basename(argv[0]) != "gh":
         return []
-    words, i = [], 1  # the subcommand pair, skipping flags such as -R o/r anywhere
-    while i < len(argv) and len(words) < 2:
-        if argv[i] in ("-R", "--repo"):
-            i += 1
-        elif not argv[i].startswith("-"):
-            words.append(argv[i])
-        i += 1
-    if tuple(words) not in GH_PUBLISH:
+    # Group is the first positional; action is the first later positional that
+    # names a publish verb, so flags and their values may sit anywhere.
+    pos = [a for k, a in enumerate(argv[1:], 1) if not a.startswith("-") and argv[k - 1] not in ("-R", "--repo")]
+    if not pos or not any((pos[0], a) in GH_PUBLISH for a in pos[1:]):
         return []
-    texts = []
+    texts, i = [], 1
     while i < len(argv):
         arg, value = argv[i], None
         if "=" in arg and arg.split("=", 1)[0] in GH_TEXT_FLAGS:
@@ -188,7 +184,7 @@ def collect_strings(node, out, key=None):
     elif isinstance(node, list):
         for v in node:
             collect_strings(v, out, key)
-    elif isinstance(node, str) and key in PUBLISH_KEYS and len(node.split()) >= 2:
+    elif isinstance(node, str) and key in PUBLISH_KEYS and (len(node.split()) >= 2 or re.search(r"[\u3400-\u9fff]", node)):
         out.append(node)
 
 

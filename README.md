@@ -132,6 +132,17 @@ Drive the owner's iPhone with [iphone-agent](iphone-agent/SKILL.md) through esp3
 | [hackathon-website](hackathon-website/SKILL.md) | The sign-up site: pages, an interest list with roles, consent and anti-spam, an organizer dashboard, and the traps of serving under a sub-path behind a reverse proxy. |
 | [hackathon-logistics](hackathon-logistics/SKILL.md) | Run of show, food, code of conduct, safety, volunteers, a day-of checklist, and the wrap-up with sponsor reports and a survey. |
 
+### Deslop family
+
+Make what agents ship read as chosen, not generated. Start at the router.
+
+| Skill | Description |
+|---|---|
+| [deslop](deslop/SKILL.md) | Router: picks the member by artifact and holds the rules every member shares. |
+| [deslop-writing](deslop-writing/SKILL.md) | Merges eight anti-slop writing projects into one skill, with an offline detector of about 100 rules and a Claude Code hook mode. |
+| [deslop-image](deslop-image/SKILL.md) | Prompt checklist and zoom-level review gate for generated images. |
+| [deslop-ui](deslop-ui/SKILL.md) | Grep checks and a review gate for AI-default pages, components and slide decks. |
+
 ### Standalone
 
 | Skill | Description |

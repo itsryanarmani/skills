@@ -33,10 +33,42 @@ falls back to Python whisper, which takes 47 s per pass, so about 110 s in all.
 1. Run `tidy.sh`. Read the verdict (about 20 lines).
 2. Read `*.transcript.txt` once (about 1k tokens per 100 s). Judge it as in
    "What to trim". This is the only step that needs a model.
-3. For a cut, add `--cut START-END` (transcript seconds), run again, and report
+3. Run `look.py` on the output and read its flags and face sheets (see "Look at
+   the speaker"). A turned head is flagged; a thinking face is not.
+4. For a cut, add `--cut START-END` (transcript seconds), run again, and report
    what changed and what the speaker must decide.
 
-Do not send frames or audio to a model to find cuts. Audio energy holds them.
+Do not send audio to a model to find cut edges. Audio energy holds them. The face
+sheets only decide *which* span goes; `--cut` still snaps its edges to silence.
+
+## Look at the speaker
+
+Audio checks cannot see a look-away: a silent head turn reads as a pause, and a
+word said while turned away reads as speech. On one 208 s take the speaker turned
+fully away for 0.9 s while saying "and", and paused with a thinking face (eyes up,
+mouth half open) for 2 s. Every audio check passed on both.
+
+```bash
+python3 scripts/look.py in-edited.mp4 --report in-edited.report.json   # exit 1 = flags
+```
+
+- **Flags** a span where the head turns (nose offset from the eye midpoint, divided
+  by the eye distance, over 0.4) or the face is gone. With `--report`, each flag
+  carries `source` seconds for `--cut`. On the real take, talking to camera stayed
+  within +-0.08 and the turn read 1.2 to 4.0: one flag, no false ones, 18 s for 208 s.
+- **Writes face sheets** (`<name>-look/look-NN.jpg`): one tile per 0.5 s, a fixed
+  crop around the face, the time on each tile, flagged tiles in red. 60 s a sheet.
+- **Read every sheet before graphics.** Look for what the detector cannot see: eyes
+  up or away while the head stays still (yaw read 0.0 through the thinking face),
+  a mouth that moves with no sound, a hand across the face, a lean out of frame.
+  Cut a span by its tile times mapped through the report, then run `look.py` again.
+- Needs `opencv-python-headless` 5.x (`cv2.FaceDetectorYN`). OpenCV 5 dropped the
+  Haar cascades. The YuNet model (233 KB) downloads once and is checked by SHA-256.
+
+`bash scripts/look-e2e.sh` (about 10 s) builds a clip from two photos of an invented
+person (front, then 1.5 s side, then front), and checks the flag, its times, the
+source map, the sheet, a file name with spaces and commas, and the exit codes. A
+control with the turn threshold out of reach must miss the turn.
 
 ## How the cuts stay smooth
 

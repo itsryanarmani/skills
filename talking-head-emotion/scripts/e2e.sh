@@ -113,3 +113,93 @@ json.dump(verdict, open(out, "w"), indent=2)
 print(json.dumps({"checks": checks, "pass": verdict["pass"]}, indent=2))
 sys.exit(0 if verdict["pass"] else 1)
 PY
+
+# Rung 3. The stub returns canned audio and video. No call leaves the machine.
+python3 -I - "$here/regen.py" "$verdict" <<'PY'
+import json, os, subprocess, sys, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+regen, verdict_path = sys.argv[1], sys.argv[2]
+KEY, VOICE = "LEAK-TEST-KEY-99821", "VOICE-SECRET-SHOULD-NOT-PRINT"
+dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "room.wav"], text=True))
+subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+    f"color=c=black:s=640x360:r=30:d={dur:.3f},format=rgb24,geq=r='255*mod(T\\,1)':g=0:b=0",
+    "-i", "room.wav", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", "face.mp4"])
+subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=2", "-ar", "44100", "canned.wav"])
+subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=640x360:r=30:d=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", "canned.mp4"])
+json.dump({"voice_id": VOICE}, open("voice.json", "w"))
+hits, port = [], None
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        return
+    def _json(self, obj):
+        raw = json.dumps({"data": obj}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
+    def _file(self, name):
+        raw = open(name, "rb").read()
+        self.send_response(200); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
+    def do_GET(self):
+        hits.append(self.path)
+        if "/predictions/tts" in self.path: self._json({"status": "completed", "outputs": [f"http://127.0.0.1:{port}/canned.wav"]})
+        elif "/predictions/lip" in self.path: self._json({"status": "completed", "outputs": [f"http://127.0.0.1:{port}/canned.mp4"]})
+        elif self.path.startswith("/canned.wav"): self._file("canned.wav")
+        elif self.path.startswith("/canned.mp4"): self._file("canned.mp4")
+        else: self.send_error(404)
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        hits.append(self.path)
+        if self.path.endswith("/upload/binary"): self._json({"download_url": f"http://127.0.0.1:{port}/canned.wav"})
+        elif self.path.endswith("/speech-2.6-hd"): self._json({"id": "tts1", "status": "created"})
+        elif self.path.endswith("/lipsync-3"): self._json({"id": "lip1", "status": "created"})
+        else: self.send_error(404)
+
+srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+port = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{port}"
+
+def run(extra, out):
+    env = os.environ.copy(); env["WAVESPEED_API_KEY"] = KEY
+    return subprocess.run([sys.executable, regen, "face.mp4", out, "--line", "1.0-2.2", "--text", "The numbers are in the report.",
+                           "--emotion", "excited", "--voice-id-file", "voice.json", "--api-base", base, *extra], capture_output=True, text=True, env=env)
+
+def sample(path, t):
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(t), "-i", path, "-frames:v", "1",
+                          "-vf", "crop=2:2:16:340,format=rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
+    return raw
+def magenta(path, t):
+    r, g, b = sample(path, t)[:3]
+    return r > 200 and b > 200 and g < 40
+def stream_dur(path, sel):
+    return float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", sel, "-show_entries", "stream=duration", "-of", "csv=p=0", path], text=True))
+
+dry = run([], "dry.mp4"); n0 = len(hits)
+cap = run(["--spend", "--cap-usd", "0.01", "--i-am-the-speaker"], "cap.mp4"); n1 = len(hits)
+consent = run(["--spend"], "no.mp4"); n2 = len(hits)
+spend = run(["--spend", "--i-am-the-speaker", "--cap-usd", "2"], "out.mp4")
+plain = run(["--spend", "--i-am-the-speaker", "--cap-usd", "2", "--no-label"], "nolabel.mp4")
+logs = dry.stdout + dry.stderr + cap.stdout + cap.stderr + consent.stdout + consent.stderr + spend.stdout + spend.stderr + plain.stdout + plain.stderr
+if os.path.exists("spend.jsonl"):
+    logs += open("spend.jsonl").read()
+red = sample("out.mp4", 0.2)[0] if spend.returncode == 0 else 0
+src = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "face.mp4"], text=True))
+checks = {
+    "dry_run_makes_no_network_call": dry.returncode == 0 and "dry run" in dry.stdout and n0 == 0 and not os.path.exists("dry.mp4"),
+    "cap_refuses_before_any_call": cap.returncode != 0 and n1 == 0,
+    "consent_required": consent.returncode != 0 and n2 == n1,
+    "splice_keeps_duration_and_sync": spend.returncode == 0 and abs(stream_dur("out.mp4", "v:0") - stream_dur("out.mp4", "a:0")) < 1 / 30 and abs(stream_dur("out.mp4", "v:0") - src) < 1 / 30,
+    "label_on_regenerated_span": spend.returncode == 0 and magenta("out.mp4", 1.5) and not magenta("out.mp4", 0.2),
+    "CONTROL: no-label span fails the label check": plain.returncode == 0 and "warning" in plain.stderr and not magenta("nolabel.mp4", 1.5),
+    "frame_still_matches_its_time": abs(red - 255 * 0.2) <= 20,
+    "CONTROL: a 0.25s shifted frame is rejected": abs(red - 255 * ((0.2 + 0.25) % 1)) > 20,
+    "key_and_voice_id_not_printed": KEY not in logs and VOICE not in logs,
+}
+prior = json.load(open(verdict_path))
+prior["checks"].update(checks)
+prior["pass"] = all(prior["checks"].values())
+json.dump(prior, open(verdict_path, "w"), indent=2)
+print(json.dumps({"rung3": checks, "pass": prior["pass"]}, indent=2))
+if spend.returncode != 0:
+    sys.stderr.write(spend.stderr[-1500:])
+sys.exit(0 if prior["pass"] else 1)
+PY

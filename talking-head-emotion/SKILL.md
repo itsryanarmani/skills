@@ -69,7 +69,7 @@ file (segments, or a word list). The picks are heuristics. Listen, then
 decide. A hedged line ("I think", "maybe") is flagged for `confident`.
 A clean fact line is kept.
 
-## Rung 3. A cloned voice. Not in this change
+## Rung 3. One line, in your own cloned voice
 
 No `regen.py` here. Do not call WaveSpeed by hand. A job application or a
 sales video stays on rung 1 or rung 2. A later script must label the span

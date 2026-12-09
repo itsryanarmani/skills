@@ -13,8 +13,8 @@ Ignored regions (code, quotes, deslop:off) are listed in ../SKILL.md.
 """
 import json, os, re, shlex, sys
 
-# The vocabulary and phrase lists live in patterns.py next to this file. They
-# are data, so a contributor can extend them without touching the scorer.
+# Rules are data in patterns.py, so they change without touching the scorer.
+sys.dont_write_bytecode = True  # never leave .pyc in a skill or fleet release dir
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from patterns import PATTERNS  # noqa: E402
 
@@ -29,11 +29,17 @@ MAX_SHORT_PENALTY = 8
 PROSE_EXT = {".md", ".mdx", ".markdown", ".txt", ".rst", ".adoc"}
 SKIP_PATH_PARTS = (
     "/node_modules/", "/vendor/", "/.git/", "/memory/", "/.claude/projects/",
-    "/transcripts/", "/fixtures/", "/__snapshots__/", "/deslop", "/slop",
+    "/transcripts/", "/fixtures/", "/__snapshots__/",
     "CHANGELOG", "LICENSE", "NOTICE",
 )
 COMPILED = [(pid, sev, re.compile(rx, re.IGNORECASE | re.MULTILINE), msg)
             for pid, sev, rx, msg in PATTERNS]
+
+
+def disabled(text):
+    """True when the front matter block, and only it, says `deslop: off`."""
+    m = re.match(r"\A---\n(.*?)\n---\s*\n", text, re.S)
+    return bool(m and re.search(r"^deslop:\s*off\s*$", m.group(1), re.M))
 
 
 def strip_ignored(text):
@@ -41,21 +47,29 @@ def strip_ignored(text):
     def blank(m):
         return re.sub(r"[^\n]", " ", m.group(0))
 
-    if re.match(r"\A---\n(?:.*\n)*?deslop:\s*off\s*\n(?:.*\n)*?---", text):
+    if disabled(text):
         return ""
     text = re.sub(r"<!--\s*deslop:off\s*-->.*?(?:<!--\s*deslop:on\s*-->|\Z)", blank, text, flags=re.S)
     text = re.sub(r"\A---\n.*?\n---\n", blank, text, flags=re.S)       # front matter
-    text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", blank, text, flags=re.S | re.M)
+    text = re.sub(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", blank, text, flags=re.S | re.M)
     text = re.sub(r"<!--.*?-->", blank, text, flags=re.S)
     text = re.sub(r"`[^`\n]+`", blank, text)
     text = re.sub(r"^\s*>.*$", blank, text, flags=re.M)
-    text = re.sub(r"https?://\S+", blank, text)
-    return text
+    return re.sub(r"https?://\S+", blank_url, text)
+
+
+def blank_url(m):
+    """Blank a URL but keep its tracking parameters, so the utm rule sees them."""
+    url = m.group(0)
+    kept = "".join(re.findall(r"[?&](?:utm_source|referrer)=[^&\s]*", url))
+    return kept + " " * (len(url) - len(kept))
 
 
 def check(text):
     clean = strip_ignored(text)
-    words = len(re.findall(r"\b\w+\b", clean))
+    # CJK has no spaces: count two characters as one word.
+    cjk = len(re.findall(r"[\u3400-\u9fff\uf900-\ufaff]", clean))
+    words = len(re.findall(r"\b\w+\b", re.sub(r"[\u3400-\u9fff\uf900-\ufaff]+", " ", clean))) + cjk // 2
     hits = []
     for pid, sev, rx, msg in COMPILED:
         for m in rx.finditer(clean):
@@ -104,10 +118,9 @@ def is_prose_path(path):
 def file_disabled(path):
     try:
         with open(path, encoding="utf-8", errors="replace") as fh:
-            head = fh.read(4000)
+            return disabled(fh.read(4000))
     except OSError:
         return False
-    return bool(re.match(r"\A---\n(?:.*\n)*?deslop:\s*off\s*\n", head))
 
 
 def unheredoc(value):
@@ -116,35 +129,47 @@ def unheredoc(value):
 
 
 def gh_texts(command):
-    """Text a `gh` publish command would post, or [] when it posts none."""
-    texts = []
-    for segment in re.split(r"(?:&&|\|\||;|\n(?=\s*gh\s))", command):
-        try:
-            argv = shlex.split(segment, posix=True)
-        except ValueError:
-            continue
-        while argv and re.match(r"^\w+=", argv[0]):
-            argv.pop(0)
-        if len(argv) < 3 or os.path.basename(argv[0]) != "gh" or (argv[1], argv[2]) not in GH_PUBLISH:
-            continue
-        i = 3
-        while i < len(argv):
-            arg, value = argv[i], None
-            if "=" in arg and arg.split("=", 1)[0] in GH_TEXT_FLAGS:
-                arg, value = arg.split("=", 1)
-            elif arg in GH_TEXT_FLAGS and i + 1 < len(argv):
-                value = argv[i + 1]
-                i += 1
-            if value is not None:
-                if GH_TEXT_FLAGS[arg] == "v":
-                    texts.append(unheredoc(value))
-                elif value != "-":
-                    try:
-                        with open(value, encoding="utf-8", errors="replace") as fh:
-                            texts.append(fh.read())
-                    except OSError:
-                        pass
+    """Text a `gh` publish command would post. One tokenize pass keeps `;` in a
+    quoted body. Fails open on a `$VAR` body and on `--body-file -`."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+    lexer.whitespace_split = True
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        return []
+    texts, argv = [], []
+    for token in tokens + [";"]:
+        if token and set(token) <= set(";&|"):
+            texts.extend(gh_argv_texts(argv))
+            argv = []
+        else:
+            argv.append(token)
+    return texts
+
+
+def gh_argv_texts(argv):
+    while argv and (argv[0] == "env" or re.match(r"^\w+=", argv[0])):
+        argv = argv[1:]
+    if len(argv) < 3 or os.path.basename(argv[0]) != "gh" or (argv[1], argv[2]) not in GH_PUBLISH:
+        return []
+    texts, i = [], 3
+    while i < len(argv):
+        arg, value = argv[i], None
+        if "=" in arg and arg.split("=", 1)[0] in GH_TEXT_FLAGS:
+            arg, value = arg.split("=", 1)
+        elif arg in GH_TEXT_FLAGS and i + 1 < len(argv):
+            value = argv[i + 1]
             i += 1
+        if value is not None:
+            if GH_TEXT_FLAGS[arg] == "v":
+                texts.append(unheredoc(value))
+            elif value != "-":
+                try:
+                    with open(value, encoding="utf-8", errors="replace") as fh:
+                        texts.append(fh.read())
+                except OSError:
+                    pass
+        i += 1
     return texts
 
 

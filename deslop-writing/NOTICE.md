@@ -11,7 +11,8 @@ and severities.
 
 | Project | License | Copyright |
 |---|---|---|
-| [blader/humanizer](https://github.com/blader/humanizer), based on Wikipedia "Signs of AI writing" | MIT | Copyright (c) 2025 Siqi Chen |
+| [blader/humanizer](https://github.com/blader/humanizer) | MIT | Copyright (c) 2025 Siqi Chen |
+| [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), WikiProject AI Cleanup, the basis of humanizer | CC BY-SA 4.0 | Wikipedia contributors |
 | [op7418/Humanizer-zh](https://github.com/op7418/Humanizer-zh) | MIT | Copyright (c) 2026 歸藏 |
 | [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) | MIT | Copyright (c) 2025 Hardik Pandya |
 | [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop) | MIT | Copyright (c) 2026 Peter Yang |

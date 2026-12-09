@@ -55,7 +55,9 @@ bash scripts/tidy.sh in.mov out.mp4 --gap 30 $(cat cuts.txt)              # --ga
 
 - **Speech is a run above floor + 20 dB that lasts 80 ms.** Everything between two
   speech runs is one pause. A breath (about +15 dB) or a click (one or two frames)
-  stays inside it and goes when the pause is cut.
+  stays inside it and goes when the pause is cut. A sound under 0.25 s between two
+  pauses with no word ending near it (a lip smack) joins them, or each side keeps its
+  own beat: a 0.6 s hold was heard as 1.0 s.
 - **Cut edges sit in true silence** (40 ms each side under floor + 10 dB). An edge
   moves inward until it does, or the cut is skipped. `edit.py` keeps such an edge
   where it is; before, its snap to the quietest frame could carry an edge to the
@@ -65,7 +67,8 @@ bash scripts/tidy.sh in.mov out.mp4 --gap 30 $(cat cuts.txt)              # --ga
 - At 1.1x one 208 s video came out at 120 s: median pause 0.21 s, longest 0.86 s.
 
 `bash scripts/pace-e2e.sh` (about 50 s) plants a 1.2 s hesitation, a 2 s sentence
-end with a breath and a click in it, and a 2 s hold. It checks each heard pause,
+end with a breath, a click and a 0.12 s smack in it, and a 2 s hold. It measures with
+its own meter, not `pace.pauses()`: a test that uses the rule under test cannot fail. It checks each heard pause,
 the word list and the tidy verdict. A control with the fixed rule must fail: it
 leaves the breath pause at 1.1 s. `say` writes digital silence, so the test adds a
 room floor; without it the floor reads about -180 dB and a breath counts as speech.

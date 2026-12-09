@@ -18,7 +18,7 @@ asr() { whisper "$1" --model base.en --language en --word_timestamps True --outp
           --output_dir "$2" --verbose False >/dev/null 2>&1; }
 asr speech.wav sw
 # a room floor (say writes digital silence, which no camera does), then a breath (about +15 dB
-# over the floor) and a 20 ms lip click inside the sentence-end pause
+# over the floor), a 20 ms lip click and a 0.12 s lip smack inside the sentence-end pause
 python3 -I - <<'PY'
 import json, wave, struct, random
 w = [x for s in json.load(open("sw/speech.json"))["segments"] for x in s["words"]]
@@ -31,6 +31,8 @@ b0 = int((new + 0.8) * sr)
 for i in range(int(0.25 * sr)): x[b0 + i] += int(random.gauss(0, 230))          # breath, about +15 dB
 c0 = int((new + 1.3) * sr)
 for i in range(int(0.02 * sr)): x[c0 + i] += int(random.gauss(0, 2500))         # lip click
+k0 = int((new + 1.6) * sr)
+for i in range(int(0.12 * sr)): x[k0 + i] += int(random.gauss(0, 2500))         # 0.12 s smack: speech-loud, no word
 x = [max(-32768, min(32767, v)) for v in x]
 o = wave.open("planted.wav", "w"); o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr)
 o.writeframes(struct.pack(f"<{n}h", *x)); o.close()
@@ -50,11 +52,17 @@ for v in paced fixed; do ffmpeg -loglevel error -y -i $v.mp4 -vn -ac 1 -ar 16000
 
 python3 -I - "$verdict" "$here" <<'PY'
 import json, sys
+import numpy as np
 sys.path.insert(0, sys.argv[2]); import pace
 def heard(js, wav):
     """Heard pause (between real speech runs) after each planted word, and the word list."""
     w = [x for s in json.load(open(js))["segments"] for x in s["words"]]
-    runs, _, _ = pace.pauses(pace.energy_db(wav), w)
+    # own meter, not pace.pauses(): a test that measures with the rule under test cannot fail.
+    # A listener hears speech as a run >= 0.15 s above floor+20 dB; a click or smack is part of the pause.
+    db = pace.energy_db(wav); fl = float(np.percentile(db, 10)); sp = np.zeros(len(db), bool)
+    for a, b in pace.runs(db > fl + 20, 15):
+        sp[a:b] = True
+    runs = pace.runs(~sp, 12)
     out = {}
     for key in ("you", "new", "time"):
         end = next(x for x in w if x["word"].strip().lower().strip(".,") == key)["end"]
@@ -67,11 +75,12 @@ got, gw = heard("paced/paced.json", "paced.wav")
 ctl, _ = heard("fixed/fixed.json", "fixed.wav")
 v = json.load(open("paced.json"))
 def ok(p):  # F1 hesitation shrinks, F2 sentence end keeps a beat, F3 hold stays, F4 breath+click do not split
-    return p["you"] <= 0.25 and 0.2 <= p["new"] <= 0.5 and p["time"] >= 0.5
+    return p["you"] <= 0.25 and 0.2 <= p["new"] <= 0.6 and p["time"] >= 0.5
 checks = {
   "planted pauses are long in the source (test is meaningful)": min(src.values()) >= 1.0,
   "F1 hesitation inside a sentence: heard <= 0.25 s": got["you"] <= 0.25,
-  "F2+F4 sentence end with breath and click: heard 0.2..0.5 s": 0.2 <= got["new"] <= 0.5,
+  # the meter counts a word's fading tail (< 0.15 s) as pause, so a 0.38 s beat reads about 0.55 s
+  "F2+F4 sentence end with breath, click and smack: heard 0.2..0.6 s": 0.2 <= got["new"] <= 0.6,
   "F3 hold: heard >= 0.5 s": got["time"] >= 0.5,
   "F5 no word lost or added": sw == gw,
   "F6 tidy verdict passes (joins in silence, no edge warnings)": v.get("pass") is True,

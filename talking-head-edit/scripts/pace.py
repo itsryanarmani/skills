@@ -40,7 +40,7 @@ def runs(mask, min_len):
     return [(int(s), int(e)) for s, e in zip(np.where(d == 1)[0], np.where(d == -1)[0]) if e - s >= min_len]
 
 
-def pauses(db, words, speech_margin=20, min_speech=0.08):
+def pauses(db, words, speech_margin=20, min_speech=0.08, max_click=0.25):
     """Stretches between real speech, in 10 ms frames. Speech is a run above floor+20 dB
     that lasts 80 ms or more, so a breath (about +15 dB) or a lip click (one or two
     frames) sits inside a pause instead of splitting it. Splitting made one heard pause
@@ -51,7 +51,18 @@ def pauses(db, words, speech_margin=20, min_speech=0.08):
         speech[s:e] = True
     voiced = [db[int(w["start"] * 100):int(w["end"] * 100) + 1] for w in words]
     voice = float(np.median(np.concatenate([v for v in voiced if len(v)]))) if voiced else floor + 35
-    return runs(~speech, 12), floor, voice
+    # a short sound between two pauses with no word ending near it (a click, a lip smack, a
+    # held breath) joins them: otherwise each side keeps its own beat and the listener hears
+    # both plus the sound (1.0 s heard after a 0.6 s hold)
+    ends = [w["end"] for w in words]
+    out = []
+    for s, e in runs(~speech, 12):
+        if out and (s - out[-1][1]) / 100 <= max_click and not any(
+                out[-1][1] / 100 - 0.15 <= t <= s / 100 + 0.15 for t in ends):
+            out[-1] = (out[-1][0], e)
+        else:
+            out.append((s, e))
+    return out, floor, voice
 
 
 def quiet_edge(db, t, lo, hi, floor, step):

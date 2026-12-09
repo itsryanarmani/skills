@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Print lines to re-record for one emotion. Heuristics only. No model.
-
-Reads talking-head-edit .transcript.txt ("[  12.3] words") or whisper JSON
-(segments, or a word list). A line with no direction is left alone.
+"""Print lines to re-record. Heuristics only. No model.
+Reads a .transcript.txt ("[  12.3] words") or whisper JSON.
 """
 import argparse, json, re, sys
-
 FILLER = {"um", "uh", "er", "ah", "maybe", "kinda", "basically"}
 EMOTIONS = ["excited", "calm", "warm", "serious", "confident", "sad", "surprised"]
 
@@ -21,21 +18,17 @@ def hedges(tokens):
 
 def load(path):
     raw = open(path).read()
-    stripped = raw.lstrip()
     data = None
-    # A transcript line also starts with "[". Only a file that parses is JSON.
-    if stripped.startswith("{") or stripped.startswith("["):
+    if raw.lstrip()[:1] in "{[":
         try:
             data = json.loads(raw)
         except json.JSONDecodeError:
             data = None
-    if data is not None:
+    if isinstance(data, (dict, list)):
         segs = data["segments"] if isinstance(data, dict) and "segments" in data else data
-        # A word object may use "text" instead of "word". A segment is a longer line.
-        if (segs and isinstance(segs, list) and "text" in segs[0] and "word" not in segs[0]
-                and len(str(segs[0].get("text") or "").split()) > 2):
+        if segs and isinstance(segs, list) and "text" in segs[0] and "word" not in segs[0] and len(str(segs[0].get("text") or "").split()) > 2:
             return [(float(s.get("start", 0)), float(s.get("end", 0)), s.get("text", "").strip()) for s in segs]
-        words = segs if segs and isinstance(segs, list) and ("word" in segs[0] or "text" in segs[0]) else data.get("words", [])
+        words = segs if segs and isinstance(segs, list) and ("word" in segs[0] or "text" in segs[0]) else (data.get("words", []) if isinstance(data, dict) else [])
         lines, cur, t0, t1 = [], [], None, None
         for word in words:
             piece = (word.get("word") or word.get("text") or "").strip()
@@ -50,14 +43,10 @@ def load(path):
             lines.append((t0, t1, " ".join(cur)))
         return lines
     timed = re.findall(r"\[\s*([0-9.]+)\s*\]\s*(.+)", raw)
-    # The next timestamp is the next line, including the pause. It is not this line's length.
-    if timed:
-        return [(float(start), float(start), text.strip()) for start, text in timed]
-    return [(i, i, text.strip()) for i, text in enumerate(raw.splitlines()) if text.strip()]
+    return [(float(a), float(a), t.strip()) for a, t in timed] or [(i, i, t.strip()) for i, t in enumerate(raw.splitlines()) if t.strip()]
 
 
 def direction(emotion, text, wps):
-    """Return a re-record line, or None to keep the take. These rules are guesses."""
     tokens, hedge, bang = words_of(text), hedges(words_of(text)), "!" in text
     if emotion == "excited" and (hedge or len(tokens) > 22 or (wps is not None and wps < 2.3)):
         return "Speak faster. Smile on the first word. Remove any filler."

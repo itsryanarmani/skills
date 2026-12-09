@@ -59,7 +59,7 @@ def snap(db, t, reach=0.08, floor=None):
     """Move a hand-picked cut edge to the quietest 10 ms within +-reach. An edge that
     already sits in silence (40 ms each side under floor+10) stays: moving it toward the
     quietest frame can carry it to the end of a pause, next to a word (pace.py edges)."""
-    i = int(t * 100)
+    i = int(round(t * 100))   # 1.13 s is frame 113; int(1.13 * 100) is 112
     if floor is not None and db[max(i - 4, 0):i + 4].max() < floor + 10:
         return t
     lo, hi = max(i - int(reach * 100), 0), min(i + int(reach * 100) + 1, len(db))

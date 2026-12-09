@@ -11,8 +11,10 @@ work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT; verdict="${1:-$work/verdict.jso
 [[ "$verdict" = /* ]] || verdict="$PWD/$verdict"
 cd "$work"
 
-# pauses: 1.2 s hesitation after "show you", 2.0 s sentence end after "new", 2.0 s hold after "time"
-say -o s.aiff 'Today I want to show you [[slnc 1200]] something new. [[slnc 2000]] It saves you time. [[slnc 2000]] And it costs nothing at all.'
+# pauses: 1.2 s hesitation after "show you", 2.0 s sentence end after "new", 2.0 s hold after "time",
+# and a short real word ("and") alone between two 0.7 s pauses: it must survive (F5), not pass for a smack.
+# F8 checks the same case exactly, with whisper's word end 0.3 s late, which say+whisper rarely produce.
+say -o s.aiff 'Today I want to show you [[slnc 1200]] something new. [[slnc 2000]] It saves you time. [[slnc 2000]] It costs nothing [[slnc 700]] and [[slnc 700]] it is fast.'
 ffmpeg -loglevel error -y -i s.aiff -ar 48000 -ac 1 -af volume=-10dB speech.wav
 command -v whisper >/dev/null || { echo "pace-e2e: needs Python whisper on PATH (pip install openai-whisper)" >&2; exit 2; }
 asr() { whisper "$1" --model base.en --language en --word_timestamps True --output_format json \
@@ -77,18 +79,30 @@ got, gw = heard("paced/paced.json", "paced.wav")
 ctl, _ = heard("fixed/fixed.json", "fixed.wav")
 v = json.load(open("paced.json"))
 def ok(p):  # F1 hesitation shrinks, F2 sentence end keeps a beat, F3 hold stays, F4 breath+click do not split
-    return p["you"] <= 0.25 and 0.2 <= p["new"] <= 0.6 and p["time"] >= 0.5
+    return p["you"] <= 0.28 and 0.3 <= p["new"] <= 0.6 and p["time"] >= 0.65
 checks = {
   "planted pauses are long in the source (test is meaningful)": min(src.values()) >= 1.0,
-  "F1 hesitation inside a sentence: heard <= 0.25 s": got["you"] <= 0.25,
+  # bands do not overlap: mid <= 0.28 < sentence 0.3..0.6 < hold >= 0.65, so a pause put in
+  # the wrong class fails its own check
+  "F1 hesitation inside a sentence: heard <= 0.28 s": got["you"] <= 0.28,
   # the meter counts a word's fading tail (< 0.15 s) as pause, so a 0.38 s beat reads about 0.55 s
-  "F2+F4 sentence end with breath, click and smack: heard 0.2..0.6 s": 0.2 <= got["new"] <= 0.6,
-  "F3 hold: heard >= 0.5 s": got["time"] >= 0.5,
+  "F2+F4 sentence end with breath, click and smack: heard 0.3..0.6 s": 0.3 <= got["new"] <= 0.6,
+  "F3 hold: heard >= 0.65 s": got["time"] >= 0.65,
   "F5 no word lost or added": sw == gw,
   "F6 tidy verdict passes (joins in silence, no edge warnings)": v.get("pass") is True,
   "F7 no pause got longer": all(got[k] <= src[k] + 0.02 for k in src),
   "CONTROL: the fixed-length rule fails the pause checks": not ok(ctl),
 }
+# F8, exact: a 0.2 s word at speech level between two 0.7 s pauses, whisper's end 0.3 s late.
+# It must stay speech (two pauses). The old rule (0.25 s, 0.15 s reach) merged it away.
+def split_kept(**kw):
+    db = np.full(400, -60.0); db[100:170] = -20; db[240:260] = -20; db[330:400] = -20
+    w = [{"word": " it", "start": 1.0, "end": 1.7}, {"word": " and", "start": 2.4, "end": 2.9},
+         {"word": " fast", "start": 3.3, "end": 4.0}]
+    runs, _, _ = pace.pauses(db, w, **kw)
+    return sum(1 for a, b in runs if 170 <= a and b <= 330)
+checks["F8 a short word between pauses is not merged as a smack"] = split_kept() == 2
+checks["CONTROL: the old merge rule (0.25 s, 0.15 s reach) eats it"] = split_kept(max_click=0.25, word_reach=0.15) < 2
 res = {"source": src, "paced": got, "control": ctl, "checks": checks, "pass": all(checks.values())}
 json.dump(res, open(sys.argv[1], "w"), indent=2)
 print(json.dumps(res, indent=2))

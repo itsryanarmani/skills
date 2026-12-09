@@ -17,7 +17,7 @@ changes length makes every older file stale.
 | Remove silences. Cut the dead air. | cut (`talking-head-edit`) |
 | Too many gaps. It feels slow. A bad take should go. | pace. Retake ranges live in `beats.json` `"cut"`. |
 | The speaker looks away, or a thinking face. | look. A head turn is flagged. A thinking face needs a person to read the sheets. |
-| The jump cuts look harsh. | jumpcut. It reads the pace `keep` list, so it runs before speed. |
+| The jump cuts look harsh. | jumpcut. It reads the `keep` list of the file it consumes, so it runs before speed. |
 | Make it more exciting, or use another emotion. | emotion ladder |
 | Make it faster. Keep the pitch. | speed, unless graphics is on. Graphics applies the rate itself. |
 | Add b-roll, titles, or graphics. | graphics |
@@ -29,7 +29,7 @@ with graphics.
 
 | # | Stage | Changes timing? | Why it is here |
 | --- | --- | --- | --- |
-| 1 | cut | yes | Remove dead air first. Later tools then see speech. |
+| 1 | cut | yes | Remove dead air first. Pace re-runs on the source, so this output feeds a later stage only when pace is disabled. |
 | 2 | pace | yes | Set each remaining pause by its meaning. Apply `beats.json` `"cut"` once, on the source timeline. |
 | 3 | look | no | Flag a head turn or a missing face. A person reads the sheets for a thinking face, which the tool cannot see. |
 | 4 | jumpcut | no | Wide, then punch-in, on each segment in the pace `keep` list. After speed, nothing can write that list. |
@@ -76,19 +76,28 @@ talking-head --dir project run --until look
 # Read project/03-look/*.jpg. A thinking face is not in the flags.
 # Add each flagged source span to beats.json "cut", then:
 talking-head --dir project pace --beats project/beats.json
-talking-head --dir project run --until qa
+talking-head --dir project run --until qa --accept-look
 talking-head --dir project status
 ```
 
-`run --until STAGE` runs each enabled stage up to that stage. A stage with
-`"enabled": false` is skipped, and its old file is not the next input. A
-missing script stops the run. The error names the path. Look exits 1 when it
-flags a span. Add those source seconds to `beats.json` `"cut"` and rerun
-pace. `--accept-look` lets the run continue anyway. The sheets still need a
-person, because a thinking face is not a flag.
+```bash
+talking-head --dir project enable jumpcut
+talking-head --dir project enable emotion --emotion warm
+talking-head --dir project disable pace
+```
+
+A new project enables cut, pace, look, and speed. Jumpcut, emotion, graphics,
+and qa stay off until `enable`. `enable emotion` requires `--emotion NAME`.
+`run --until STAGE` runs each enabled stage up to that stage and skips the
+rest. A stage with `"enabled": false` is skipped, and its old file is not the
+next input. A missing script stops the run. The error names the path. Look
+exits 1 when it flags a span. Add those source seconds to `beats.json`
+`"cut"` and rerun pace. `--accept-look` lets the run continue anyway. The
+sheets still need a person, because a thinking face is not a flag.
 
 `TALKING_HEAD_SKILLS` or `--skills DIR` is the skills checkout. There is no
-default path. If neither is set, the command stops.
+default path. `--skills` is saved in `project.json`. If neither is set and
+the project has no saved path, the command stops.
 
 Set `WHISPER_CPP_MODEL` to a ggml file you keep. `cut` writes `words.json`
 with `whisper-cli` when that file exists, and with Python `whisper`
@@ -143,9 +152,14 @@ project/
 `words.json` is whisper output on the source clock. The words only name the
 pause. The cut edge comes from audio energy. Do not cut from word times.
 
-`beats.json` is `{"hold": [seconds or gap ids], "cut": [[a, b]]}`. A model
-may fill `hold` and `cut` after it reads the gap table. `"cut"` is the
-retake list, in source seconds.
+`beats.json` `hold` and `tight` are source seconds inside a pause. Gap ids
+from the table go in `hold_ids` and `tight_ids`, not in `hold`. `"cut"` is
+the retake list, in source seconds. A model may fill these after it reads
+the gap table.
+
+```json
+{"hold": [63.6], "tight": [21.4], "hold_ids": [12], "tight_ids": [7], "cut": [[118.6, 122.45]]}
+```
 
 ## What a model judges
 
@@ -176,8 +190,7 @@ Do not send frames or audio to a model to find silences.
 | graphics | [talking-head-graphics](../talking-head-graphics/SKILL.md) | `scripts/prep.sh`, `scripts/build.py`, `scripts/cutouts.sh`, `scripts/render.sh` |
 | qa | [ad-audio-qa](https://github.com/itsryanarmani/scripts/blob/main/ad-audio-qa.md) | `ad-audio-qa`, plus each stage verdict |
 
-`pace.py`, `look.py`, jumpcut, and emotion may not be on the default branch
-yet. Call them by these paths. If the file is missing, stop.
+Call each script by the path in the table. If the file is missing, stop.
 
 ### Calls the other stages must accept
 
@@ -186,12 +199,14 @@ Pace: `pace.py SRC WORDS.json [--beats beats.json] [--table gaps.txt]`.
 printed `--cut` arguments. `tidy.sh` writes `OUT.report.json` with a `keep`
 list in source seconds.
 
-Look: `look.py PACE.mp4 --report PACE.report.json --out DIR`. Exit 1 means
-flags, each with `source` seconds. The sheets are one tile per half second.
-A person reads them for a thinking face.
+Look: `look.py IN.mp4 --report REPORT --out DIR`. `REPORT` is the pace report
+when pace is enabled, otherwise `01-cut.report.json`. Exit 1 means flags,
+each with `source` seconds. The sheets are one tile per half second. A person
+reads them for a thinking face.
 
-Jumpcut: `jumpcut.py IN OUT --report 02-pace.report.json [--emphasis emph.json]`.
-The report is the pace report, not a file the jumpcut stage creates.
+Jumpcut: `jumpcut.py IN OUT --report REPORT [--emphasis emph.json]`. `REPORT`
+is the pace report when pace is enabled, otherwise `01-cut.report.json`. It
+is not a file the jumpcut stage creates.
 
 Emotion, one rung at a time:
 

@@ -299,6 +299,7 @@ Start with the router. It names the stage and the order. Cut and pace finish bef
 | --- | --- |
 | [talking-head-video](talking-head-video/SKILL.md) | Front door. Maps an ask to one stage and keeps the order. |
 | [talking-head-edit](talking-head-edit/SKILL.md) | Cut dead air, set pauses, and flag a look-away. A thinking face still needs a person. |
+| [talking-head-jumpcut](talking-head-jumpcut/SKILL.md) | Punch in at each jump cut. Run this before graphics. |
 | [talking-head-graphics](talking-head-graphics/SKILL.md) | B-roll and titles on the locked picture. |
 
 ## Install

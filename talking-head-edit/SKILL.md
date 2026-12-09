@@ -62,7 +62,7 @@ python3 scripts/look.py in-edited.mp4 --report in-edited.report.json   # exit 1 
   up or away while the head stays still (yaw read 0.0 through the thinking face),
   a mouth that moves with no sound, a hand across the face, a lean out of frame.
   Cut a span by its tile times mapped through the report, then run `look.py` again.
-- Needs `opencv-python-headless` 5.x (`cv2.FaceDetectorYN`). OpenCV 5 dropped the
+- Needs `opencv-python-headless` 5.x (`cv2.FaceDetectorYN`). Exit 2 means an error, never flags. OpenCV 5 dropped the
   Haar cascades. The YuNet model (233 KB) downloads once and is checked by SHA-256.
 
 `bash scripts/look-e2e.sh` (about 10 s) builds a clip from two photos of an invented

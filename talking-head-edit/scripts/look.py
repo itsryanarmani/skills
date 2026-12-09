@@ -16,6 +16,12 @@ face is NOT flagged: read the sheets.
 """
 import argparse, hashlib, json, os, subprocess, sys, urllib.request
 
+
+def die(msg):
+    """Exit 2 on any error: exit 1 means flags, and a caller must never read an error as head turns."""
+    print(f"look: {msg}", file=sys.stderr)
+    sys.exit(2)
+
 import cv2
 import numpy as np
 
@@ -28,10 +34,13 @@ def model_path(given):
     p = given or os.path.expanduser("~/.cache/talking-head/models/face_detection_yunet_2023mar.onnx")
     if not os.path.exists(p):
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        urllib.request.urlretrieve(MODEL_URL, p + ".part")
+        try:
+            urllib.request.urlretrieve(MODEL_URL, p + ".part")
+        except OSError as e:
+            die(f"cannot download the YuNet model ({e}); pass --model FILE")
         os.replace(p + ".part", p)
     if hashlib.sha256(open(p, "rb").read()).hexdigest() != MODEL_SHA256:
-        sys.exit(f"look: {p} does not match the pinned YuNet model; delete it to download again")
+        die(f"{p} does not match the pinned YuNet model; delete it to download again")
     return p
 
 
@@ -42,7 +51,7 @@ def frames(path, fps):
     try:
         w, h = map(int, probe.stdout.strip().split(",")[:2])
     except ValueError:
-        sys.exit(f"look: cannot read a video stream in {path}")
+        die(f"cannot read a video stream in {path}")
     H = int(round(h * W / w / 2) * 2)
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"fps={fps}:start_time=0,scale={W}:{H}",
                           "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
@@ -52,7 +61,8 @@ def frames(path, fps):
         if len(buf) < n:
             break
         yield np.frombuffer(buf, np.uint8).reshape(H, W, 3)
-    p.wait()
+    if p.wait() != 0:  # a decode that stops early would check only part of the film
+        die(f"ffmpeg stopped with exit {p.returncode} while reading {path}")
 
 
 def source_of(t, keep):
@@ -66,6 +76,15 @@ def source_of(t, keep):
 
 
 def main():
+    try:
+        run()
+    except SystemExit:
+        raise
+    except Exception as e:  # any crash is an error (2), never "flags" (1)
+        die(f"{type(e).__name__}: {e}")
+
+
+def run():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("src")
     ap.add_argument("--out", help="folder for the face sheets (default: next to the video)")
@@ -86,12 +105,15 @@ def main():
         else:
             x = max(faces, key=lambda r: r[2] * r[3])
             re, le, nose = x[4:6], x[6:8], x[8:10]
-            eye = float(np.linalg.norm(le - re)) or 1.0
-            rows.append({"t": t, "face": [float(v) for v in x[:4]], "yaw": float((nose[0] - (re[0] + le[0]) / 2) / eye)})
-        if i % max(1, int(round(a.fps / 2))) == 0:
-            imgs.append((t, fr))
+            axis = le - re
+            eye = float(np.linalg.norm(axis)) or 1.0
+            # along the eye axis, so a tilted head (roll) does not read as a turn
+            yaw = float(np.dot(nose - (re + le) / 2, axis / eye) / eye)
+            rows.append({"t": t, "face": [float(v) for v in x[:4]], "yaw": yaw})
+        if t + 1e-6 >= len(imgs) * 0.5:  # one tile per 0.5 s at any --fps; kept small, not full frames
+            imgs.append((t, cv2.resize(fr, (320, fr.shape[0] * 320 // fr.shape[1]))))
     if not rows:
-        sys.exit(2)
+        die(f"no frames read from {a.src}")
 
     bad = [r["face"] is None or abs(r["yaw"]) > a.yaw for r in rows]
     flags, i, step = [], 0, 1 / a.fps
@@ -116,7 +138,7 @@ def main():
     boxes = np.array([r["face"] for r in rows if r["face"]]) if any(r["face"] for r in rows) else None
     H, Wd = imgs[0][1].shape[:2]
     if boxes is not None:
-        x, y, w, h = np.median(boxes, axis=0)
+        x, y, w, h = np.median(boxes, axis=0) * (Wd / W)   # detector boxes are at W px; tiles at 320
         cw, ch = min(Wd, w * 2.6), min(H, h * 2.2)
         x0, y0 = int(np.clip(x + w / 2 - cw / 2, 0, Wd - cw)), int(np.clip(y + h / 2 - ch / 2, 0, H - ch))
     else:

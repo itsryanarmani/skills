@@ -4,10 +4,11 @@ deslop: off
 
 # deslop-writing pattern catalog
 
-138 AI-writing tells merged from eight projects. Each entry names the tell, says what it
-looks like, and gives a bad example and a fix. Tags show which sources list it:
+138 AI-writing tells merged from eight projects. Each entry names the tell and says what
+it looks like and how to fix it. Many give a bad example. Tags show which sources list it:
 [hum] humanizer, [zh] Humanizer-zh, [stop] stop-slop, [nas] no-ai-slop,
-[aaw] avoid-ai-writing, [tn] talk-normal, [st] sloptrim, [vale] vale-ai-tells.
+[aaw] avoid-ai-writing, [tn] talk-normal, [st] sloptrim, [vale] vale-ai-tells,
+[all] every source.
 Licenses and copyright notices: `../NOTICE.md`. Regex rules: `../scripts/patterns.py`.
 
 This file names tells on purpose, so its front matter turns the detector off.
@@ -24,7 +25,7 @@ A3. **Generic conclusions and future-narrative closers** [hum][aaw][nas][st][val
 Bad: "Exciting times lie ahead." Fix: (cut; end on the last fact).
 
 A4. **Vague attribution** [hum][aaw][nas][stop][vale][st] - "Experts argue", "Studies show", "Industry reports suggest", "widely regarded as". Name the source or cut. Never invent one.
-Bad: "Experts believe it plays a crucial role." Fix: "A 2024 survey of 300 teams found X (cite it)."
+Bad: "Experts believe it plays a crucial role." Fix: name the real study and link it, or cut the claim. Do not write a source you cannot cite.
 
 A5. **Notability name-dropping** [hum][aaw] - a list of prestige outlets or followers stands in for what the person said. Also "historical analogy stacking" (printing press, telegraph, internet).
 Bad: "Cited in the NYT, BBC, and FT, with 500,000 followers." Fix: "In a 2024 NYT interview she argued X."
@@ -45,7 +46,7 @@ A10. **Sayings that sound deep / aphorism formulas** [hum][aaw][stop] - "X is th
 Bad: "Symmetry is the language of trust." Fix: "Users find symmetric layouts more predictable."
 
 A11. **Mannered prose** [aaw][vale] - a figure of speech where a literal phrase exists ("a dial worth turning", "earns its keep", "heavy lifting", "buckles under its own weight"). Test: would a literal phrase say it more exactly? Vale splits these into many "Figurative*" families (carries, lands, holds, reaches, sits, strikes, wins, pays...). Keep metaphors the writer develops on purpose.
-Bad: "The caching layer earns its keep." Fix: "The cache pays off once the table passes a million rows."
+Bad: "The caching layer earns its keep." Fix: "The cache cuts query time once the table passes a million rows."
 
 A12. **Vague declaratives** [stop] - announces importance without the thing: "The reasons are structural", "The stakes are high", "The implications are significant".
 Bad: "The implications are significant." Fix: name the implication.
@@ -361,10 +362,41 @@ G12. **"进行 + verb" padding** [zh] - 对系统进行测试. Use the direct ve
 
 G13. **Stacked 被-passives** [zh] - keep when the actor is unknown; never invent a subject ("研究人员").
 
-G14. **Vague connection and borrowed authority** [zh] - 与...有着密切联系; 一些未具名的专家认为. Keep the generality. Do not invent an institution, report, or date.
+G14. **Vague connection and borrowed authority** [zh] - 与...有着密切联系; 一些未具名的专家认为. Name the real source, or cut the claim (as in A4). Do not invent an institution, report, or date.
 
 G15. **Em-dash and punctuation** [zh] - 破折号 stays when it explains, inserts, or turns; no blanket deletion without a sample. Normalize quotes to the target format; do not turn Chinese punctuation into English.
 
 G16. **Natural connectors are not slop** [zh] - 首先/其次 for order, 与此同时 for simultaneity, 不过 for turn. Do not shred a coherent article into bullets or force sentence lengths.
 
 G17. **Process residue** [zh] - "这一段是刚补充的说明". Delete editing-process talk; keep version differences in changelogs.
+
+## Summary
+
+- **Framing.** Significance inflation, "stands as a testament", vague experts, a
+  challenges-and-outlook paragraph, "the future looks bright", an aphorism that sounds deep.
+- **Structure.** "It's not X, it's Y", negation chains, forced groups of three, a
+  dramatic one-line closer after every paragraph, a run-up ("Here's the thing:"),
+  "Let's dive in", recap endings, the heading repeated in the first sentence.
+- **Words.** delve, tapestry, landscape, pivotal, robust, seamless, leverage, unlock,
+  foster, underscore, "serves as" instead of "is", filler adverbs, business jargon.
+- **Punctuation.** Em dashes as the universal joint, bold on every other phrase, emoji
+  headings, Title Case headings, curly quotes in code-adjacent text.
+- **Tone.** Sycophancy ("Great question!"), puffery, narrated candor ("to be honest"),
+  manufactured urgency, "worth noting", condescending reassurance.
+- **Chat residue.** "I hope this helps", "Let me know if", knowledge-cutoff notes,
+  "As an AI", placeholders such as `[Your Name]`, citation markup, `utm_source=chatgpt`.
+- **Chinese.** 不是X，而是Y, 总而言之 closers, 在当今时代 openers, 赋能 and 助力,
+  stacked 的 and 被, 进行 + verb padding. Review Chinese text with a native reader.
+
+## Stop-slop score (from stop-slop)
+
+When a draft has no detector hits but still reads flat, score it 1 to 10 on each line.
+Revise below 35 of 50.
+
+| Dimension | Question |
+|---|---|
+| Directness | Does each sentence state a claim, or announce one? |
+| Rhythm | Do sentence lengths and paragraph endings vary? |
+| Trust | Does it state facts and let the reader conclude? |
+| Authenticity | Does it sound like a person's choices? |
+| Density | Can you cut anything? |

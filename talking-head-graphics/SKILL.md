@@ -149,6 +149,11 @@ cream, warm grey, charcoal and one terracotta accent, one centered subject, pure
 white background, no text." `mix-blend-mode: multiply` did not render, so key the
 white out of the file.
 
+**Crop to the subject after the key.** A 1024 px image holds its subject in about the
+middle half; the keyed margin still counts as width, so a rocket at `pic(..., 620)`
+showed at about a quarter of the panel. Crop to the alpha bounding box (12 px pad)
+before you place it, then size it by the subject.
+
 ## Traps
 
 - **Check disk first.** The default render stores every frame on disk. With under
@@ -198,6 +203,13 @@ Each line was a real complaint. `build.py` and the tests enforce the ones marked
 - The film ends before the speaker looks away. (rule 14)
 - Every scene, visual and element id is unique, and no visual runs past the video. Enforced: `build_refuses_duplicate_ids`, `build_refuses_duplicate_element_ids`, `build_refuses_visual_past_the_video`.
 - Logos only for named brands. (rule 10)
+- The speaker was checked by eye before the build: `talking-head-edit` `look.py`
+  flags and face sheets read, no thinking face or look-away left in the cut.
+- No empty panel inside a scene: each visual ends 0.1 s before the next starts.
+  Gaps of 1 to 3 s between "a name" and "its chart" read as a broken film.
+- No number or range wraps inside its tag: "$17-30K / month" broke at the dash.
+  Put the unit on its own `sub()` line and set `white-space:nowrap` on the number.
+- Every picture fills its space: cropped to the subject (see "Images").
 
 ## Verify the skill
 

@@ -31,7 +31,9 @@ def load(path):
             data = None
     if data is not None:
         segs = data["segments"] if isinstance(data, dict) and "segments" in data else data
-        if segs and isinstance(segs, list) and "text" in segs[0] and "word" not in segs[0]:
+        # A word object may use "text" instead of "word". A segment is a longer line.
+        if (segs and isinstance(segs, list) and "text" in segs[0] and "word" not in segs[0]
+                and len(str(segs[0].get("text") or "").split()) > 2):
             return [(float(s.get("start", 0)), float(s.get("end", 0)), s.get("text", "").strip()) for s in segs]
         words = segs if segs and isinstance(segs, list) and ("word" in segs[0] or "text" in segs[0]) else data.get("words", [])
         lines, cur, t0, t1 = [], [], None, None
@@ -48,12 +50,9 @@ def load(path):
             lines.append((t0, t1, " ".join(cur)))
         return lines
     timed = re.findall(r"\[\s*([0-9.]+)\s*\]\s*(.+)", raw)
+    # The next timestamp is the next line, including the pause. It is not this line's length.
     if timed:
-        out = []
-        for i, (start, text) in enumerate(timed):
-            end = float(timed[i + 1][0]) if i + 1 < len(timed) else float(start)
-            out.append((float(start), end, text.strip()))
-        return out
+        return [(float(start), float(start), text.strip()) for start, text in timed]
     return [(i, i, text.strip()) for i, text in enumerate(raw.splitlines()) if text.strip()]
 
 

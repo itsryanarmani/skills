@@ -22,29 +22,31 @@ python3 scripts/energy.py in.mp4 out.mp4 --emotion calm --sections sections.json
 ```
 
 `--emotion` is `excited`, `calm`, `warm`, `serious`, `confident`, `sad`, or
-`surprised`. `sections.json` is a list of `{start, end, emotion}`. A section
-shorter than 0.4 s is refused. The loudness target is the `--emotion` value,
-even when a section names another emotion.
+`surprised`. `sections.json` must list `{start, end, emotion}` for the whole
+file, in order, with no gap and no overlap. A gap drops words. An overlap
+plays them twice. A section under 0.4 s is refused. The loudness target is
+the `--emotion` value, even when a section names another emotion.
 
 | Emotion | Rate | Voice | Compression | LUFS | Beat | Hold |
 | --- | --- | --- | --- | --- | --- | --- |
 | excited | 1.10 | +4 dB at 4 kHz | 4:1 | -14 | 0.15 s | 0.22 s |
 | confident | 1.06 | +4 dB at 4 kHz | 4:1 | -14 | 0.20 s | 0.30 s |
 | surprised | 1.08 | +4 dB at 4 kHz | 4:1 | -14 | 0.12 s | 0.24 s |
-| warm | 1.00 | +3.5 dB at 250 Hz | 1.6:1 | -16 | 0.28 s | 0.40 s |
-| calm | 0.98 | +3.5 dB at 250 Hz | 1.6:1 | -16 | 0.35 s | 0.50 s |
+| warm | 1.00 | +3.5 dB at 250 Hz, -2 dB at 4.5 kHz | 1.6:1 | -16 | 0.28 s | 0.40 s |
+| calm | 0.98 | +3.5 dB at 250 Hz, -2 dB at 4.5 kHz | 1.6:1 | -16 | 0.35 s | 0.50 s |
 | serious | 0.98 | -1 dB at 4 kHz | 2.5:1 | -16 | 0.30 s | 0.60 s |
-| sad | 0.97 | +3.5 dB at 250 Hz | 1.6:1 | -16 | 0.40 s | 0.80 s |
+| sad | 0.97 | +3.5 dB at 250 Hz, -2 dB at 4.5 kHz | 1.6:1 | -16 | 0.40 s | 0.80 s |
 
 The rate uses `atempo`, so the pitch stays. Do not use `asetrate`.
 Excited stays inside 1.08 to 1.12. Calm stays inside 0.97 to 1.00.
 The 4 kHz bell is 1.8 kHz wide, so it covers 3 kHz to 5 kHz.
+The picture keeps the source frame rate.
 
 The script writes `out.pace.json` (excited beat 0.15 s, sad hold 0.80 s).
-If `talking-head-edit/scripts/pace.py` exists, it runs
-`pace.py --targets out.pace.json` on the source. That script is landing
-separately. The JSON file is the handoff until then. Music below is
-guidance only. The script does not mix it in. Duck it under the voice.
+`start` and `end` are times in the source. `output_start` and `output_end`
+are times in the sped-up file. Use the output times for graphics.
+`pace.py` is not in this repo, so this script does not call it.
+Music below is guidance only. The script does not mix it in.
 
 | Emotion | Tempo | Mode | Duck |
 | --- | --- | --- | --- |

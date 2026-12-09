@@ -39,6 +39,16 @@ def dur(path):
     p = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path])
     return float(p.stdout.strip())
 
+def fps_of(path):
+    p = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", path])
+    num, den = (p.stdout.strip().split("/") + ["1"])[:2]
+    return float(num) / float(den)
+
+def has_audio(path):
+    p = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", path], capture_output=True, text=True)
+    if not p.stdout.strip():
+        sys.exit("the file has no audio stream")
+
 def rms_db(path, extra=""):
     af = (extra + "," if extra else "") + "astats=measure_overall=1"
     p = run(["ffmpeg", "-hide_banner", "-i", path, "-af", af, "-f", "null", "-"])
@@ -90,10 +100,10 @@ def measure(path):
     return {"lufs": round(lufs(path), 2), "band_3_5khz_db": round(band, 2),
             "band_share_db": round(band - full, 2), "mean_pitch_hz": round(mean_pitch(path), 1)}
 
-def render_span(src, dst, start, end, rate, eq, comp):
+def render_span(src, dst, start, end, rate, eq, comp, fps):
     # setpts and atempo use the same rate, so the picture and the voice stay together.
     chain = (
-        f"[0:v]trim=start={start:.4f}:end={end:.4f},setpts=PTS-STARTPTS,setpts=PTS/{rate},fps=30:start_time=0[v];"
+        f"[0:v]trim=start={start:.4f}:end={end:.4f},setpts=PTS-STARTPTS,setpts=PTS/{rate},fps={fps:.5f}:start_time=0[v];"
         f"[0:a]atrim=start={start:.4f}:end={end:.4f},asetpts=PTS-STARTPTS,atempo={rate},{eq},{comp}[a]"
     )
     run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", src, "-filter_complex", chain,
@@ -119,7 +129,7 @@ def loudnorm_to(src, dst, target):
     if abs(delta) <= 0.4:
         os.replace(tmp, dst)
         return
-    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", tmp, "-af", f"volume={delta:.2f}dB",
+    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", tmp, "-af", f"volume={delta:.2f}dB,alimiter=limit=0.841:level=false",
          "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", dst])
     os.remove(tmp)
 
@@ -132,23 +142,32 @@ def main():
     args = ap.parse_args()
     if os.path.exists(args.out) and os.path.samefile(args.out, args.src):
         sys.exit("refusing to overwrite the source")
-    total = dur(args.src)
+    has_audio(args.src)
+    total, fps = dur(args.src), fps_of(args.src)
     sections = json.load(open(args.sections)) if args.sections else [{"start": 0, "end": total, "emotion": args.emotion}]
+    sections = sorted(sections, key=lambda s: float(s["start"]))
     before, work, pace_sections, parts = measure(args.src), tempfile.mkdtemp(prefix="themo-"), [], []
     try:
+        cursor = out_at = 0.0
         for i, sec in enumerate(sections):
             emotion = sec.get("emotion") or args.emotion
             if emotion not in PRESET:
                 sys.exit(f"unknown emotion: {emotion}")
             rate, eq, comp, _lufs, beat, hold, _bpm, _mode, _duck = PRESET[emotion]
-            start, end = float(sec["start"]), min(float(sec["end"]), total)
-            if end - start < 0.4 or start < -0.01:
-                sys.exit(f"section {i} is outside the file or shorter than 0.4 s")
+            start, end = float(sec["start"]), float(sec["end"])
+            if start > cursor + 0.05 or start < cursor - 0.02 or end - start < 0.4:
+                sys.exit("sections must cover the file once, in order, each at least 0.4 s")
+            if i == len(sections) - 1 and abs(end - total) > 0.05:
+                sys.exit("sections must run from the start of the file to the end")
+            cursor = end
             part = os.path.join(work, f"p{i}.mov")
-            render_span(args.src, part, start, end, rate, EQ[eq], COMP[comp])
+            render_span(args.src, part, start, end, rate, EQ[eq], COMP[comp], fps)
             parts.append(part)
+            span_out = (end - start) / rate
             pace_sections.append({"start": round(start, 3), "end": round(end, 3), "emotion": emotion,
-                                  "rate": rate, "sentence_beat_s": beat, "hold_s": hold})
+                                  "rate": rate, "sentence_beat_s": beat, "hold_s": hold,
+                                  "output_start": round(out_at, 3), "output_end": round(out_at + span_out, 3)})
+            out_at += span_out
         list_path, joined = os.path.join(work, "list.txt"), os.path.join(work, "joined.mov")
         with open(list_path, "w") as handle:
             handle.write("".join(f"file '{part}'\n" for part in parts))
@@ -162,12 +181,7 @@ def main():
     pace_path = os.path.splitext(args.out)[0] + ".pace.json"
     json.dump({"emotion": args.emotion, "sentence_beat_s": beat, "hold_s": hold, "sections": pace_sections},
               open(pace_path, "w"), indent=2)
-    pace_note = "wrote " + os.path.basename(pace_path)
-    pace_py = os.environ.get("PACE_PY") or os.path.normpath(os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "..", "talking-head-edit", "scripts", "pace.py"))
-    if os.path.isfile(pace_py):
-        result = subprocess.run([sys.executable, pace_py, "--targets", pace_path, args.src])
-        pace_note = f"pace.py exit {result.returncode}"
+    pace_note = "wrote " + os.path.basename(pace_path) + "; start/end are source times, output_* are the sped-up file"
     json.dump({
         "emotion": args.emotion, "rate": rate, "lufs_target": target,
         "lufs_before": before["lufs"], "lufs_after": after["lufs"],

@@ -19,9 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from patterns import PATTERNS  # noqa: E402
 
 WEIGHT = {"high": 10, "med": 4, "low": 1}
-# A text fails when it has any high hit, or when its penalty per 100 words
-# passes this density. Short texts are judged on raw penalty instead, because
-# one medium hit in a 30-word PR title is already loud.
+# Fail on any high hit, or on penalty per 100 words above MAX_DENSITY. Short
+# texts use raw penalty: one medium hit in a 30-word title is already loud.
 MAX_DENSITY = 3.0
 SHORT_WORDS = 120
 MAX_SHORT_PENALTY = 8

@@ -124,7 +124,7 @@ dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", 
 subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
     f"color=c=black:s=640x360:r=30:d={dur:.3f},format=rgb24,geq=r='255*mod(T\\,1)':g=0:b=0",
     "-i", "room.wav", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", "face.mp4"])
-subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=2", "-ar", "44100", "canned.wav"])
+subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=0.4", "-ar", "44100", "canned.wav"])
 subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=640x360:r=30:d=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", "canned.mp4"])
 json.dump({"voice_id": VOICE}, open("voice.json", "w"))
 hits, port = [], None
@@ -158,14 +158,14 @@ port = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{port}"
 
-def run(extra, out):
+def run(extra, out, line="1.0-2.2"):
     env = os.environ.copy(); env["WAVESPEED_API_KEY"] = KEY
-    return subprocess.run([sys.executable, regen, "face.mp4", out, "--line", "1.0-2.2", "--text", "The numbers are in the report.",
+    return subprocess.run([sys.executable, regen, "face.mp4", out, "--line", line, "--text", "The numbers are in the report.",
                            "--emotion", "excited", "--voice-id-file", "voice.json", "--api-base", base, *extra], capture_output=True, text=True, env=env)
 
-def sample(path, t):
+def sample(path, t, x=16, y=340):
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(t), "-i", path, "-frames:v", "1",
-                          "-vf", "crop=2:2:16:340,format=rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
+                          "-vf", f"crop=2:2:{x}:{y},format=rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
     return raw
 def magenta(path, t):
     r, g, b = sample(path, t)[:3]
@@ -176,22 +176,28 @@ def stream_dur(path, sel):
 dry = run([], "dry.mp4"); n0 = len(hits)
 cap = run(["--spend", "--cap-usd", "0.01", "--i-am-the-speaker"], "cap.mp4"); n1 = len(hits)
 consent = run(["--spend"], "no.mp4"); n2 = len(hits)
+edge = run(["--spend", "--i-am-the-speaker", "--cap-usd", "2"], "edge.mp4", "0-1.2"); n3 = len(hits)
+badcap = run(["--spend", "--i-am-the-speaker", "--cap-usd", "nan"], "nan.mp4"); n4 = len(hits)
 spend = run(["--spend", "--i-am-the-speaker", "--cap-usd", "2"], "out.mp4")
 plain = run(["--spend", "--i-am-the-speaker", "--cap-usd", "2", "--no-label"], "nolabel.mp4")
-logs = dry.stdout + dry.stderr + cap.stdout + cap.stderr + consent.stdout + consent.stderr + spend.stdout + spend.stderr + plain.stdout + plain.stderr
+logs = "".join(p.stdout + p.stderr for p in (dry, cap, consent, edge, badcap, spend, plain))
 if os.path.exists("spend.jsonl"):
     logs += open("spend.jsonl").read()
-red = sample("out.mp4", 0.2)[0] if spend.returncode == 0 else 0
+red = sample("out.mp4", 0.2, 200, 40)[0] if spend.returncode == 0 else 0
+after = sample("out.mp4", 2.5, 200, 40)[0] if spend.returncode == 0 else 0
 src = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "face.mp4"], text=True))
 checks = {
     "dry_run_makes_no_network_call": dry.returncode == 0 and "dry run" in dry.stdout and n0 == 0 and not os.path.exists("dry.mp4"),
     "cap_refuses_before_any_call": cap.returncode != 0 and n1 == 0,
     "consent_required": consent.returncode != 0 and n2 == n1,
+    "edge_span_refuses_before_any_call": edge.returncode != 0 and n3 == n2,
+    "nan_cap_refuses_before_any_call": badcap.returncode != 0 and n4 == n3,
     "splice_keeps_duration_and_sync": spend.returncode == 0 and abs(stream_dur("out.mp4", "v:0") - stream_dur("out.mp4", "a:0")) < 1 / 30 and abs(stream_dur("out.mp4", "v:0") - src) < 1 / 30,
     "label_on_regenerated_span": spend.returncode == 0 and magenta("out.mp4", 1.5) and not magenta("out.mp4", 0.2),
     "CONTROL: no-label span fails the label check": plain.returncode == 0 and "warning" in plain.stderr and not magenta("nolabel.mp4", 1.5),
-    "frame_still_matches_its_time": abs(red - 255 * 0.2) <= 20,
-    "CONTROL: a 0.25s shifted frame is rejected": abs(red - 255 * ((0.2 + 0.25) % 1)) > 20,
+    "frame_before_the_span_matches_its_time": abs(red - 255 * 0.2) <= 25,
+    "frame_after_the_span_matches_its_time": abs(after - 255 * 0.5) <= 25,
+    "CONTROL: a shifted expectation is rejected": abs(after - 255 * 0.2) > 25,
     "key_and_voice_id_not_printed": KEY not in logs and VOICE not in logs,
 }
 prior = json.load(open(verdict_path))

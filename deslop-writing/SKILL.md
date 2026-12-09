@@ -1,6 +1,6 @@
 ---
 name: deslop-writing
-description: "Strip AI-writing tells from any prose before it ships: docs, READMEs, PR, issue and release text, email, posts, UI copy. One skill that merges humanizer, Humanizer-zh, stop-slop, no-ai-slop, avoid-ai-writing, talk-normal, sloptrim and vale-ai-tells, plus slop_check.py, an offline detector with 100 rules and a Claude Code hook mode. Use to write, audit, or rewrite text, or when a deslop hook rejects a post. Part of the deslop family."
+description: "Strip AI-writing tells from any prose before it ships: docs, READMEs, PR, issue and release text, email, posts, UI copy. One skill that merges humanizer, Humanizer-zh, stop-slop, no-ai-slop, avoid-ai-writing, talk-normal, sloptrim and vale-ai-tells, plus slop_check.py, an offline detector with about 100 rules and a Claude Code hook mode. Use to write, audit, or rewrite text, or when a deslop hook rejects a post. Part of the deslop family."
 ---
 
 # deslop-writing
@@ -15,8 +15,7 @@ Family: `deslop` routes to this skill and to `deslop-image`, `deslop-video`,
 
 ```bash
 python3 scripts/slop_check.py draft.md        # PASS or FAIL, each hit with a line number
-python3 scripts/slop_check.py --json draft.md
-gh pr view 12 --json body -q .body | python3 scripts/slop_check.py -
+python3 scripts/slop_check.py --json -  < draft.md   # stdin, machine-readable
 ```
 
 A text fails on any high hit. A text of 120 words or more also fails when its penalty
@@ -32,19 +31,9 @@ whose front matter says `deslop: off`. To name a tell on purpose, put it in a co
 `slop_check.py --hook pre` reads a Claude Code PreToolUse event and denies a post that
 fails: a `gh` pr, issue or release create, edit or comment, or an MCP tool field named
 body, title, description, text, comment or notes. `--hook post` reads a PostToolUse
-event for Write or Edit on a prose file and returns the hit list to the agent. Both
-print nothing on a pass. Merge this into `settings.json`:
-
-```json
-{"hooks": {
-  "PreToolUse": [
-    {"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook pre"}]},
-    {"matcher": "^mcp__.*__(pull_request_create|create_issue|comment_on_issue|create_draft)$", "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook pre"}]}],
-  "PostToolUse": [
-    {"matcher": "Write|Edit|MultiEdit", "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook post"}]}]}}
-```
-
-Limits: the hook cannot read a `$VAR` body or `--body-file -`, so those pass unchecked.
+event for Write or Edit on a prose file and hands the hit list to the agent. Both
+print nothing on a pass. The `deslop` router has the `settings.json` snippet. A `$VAR` body and
+`--body-file -` pass unchecked.
 
 ## Rewrite procedure
 

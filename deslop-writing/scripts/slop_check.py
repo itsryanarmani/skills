@@ -9,7 +9,6 @@ Usage:
   slop_check.py -                  check stdin
   slop_check.py --json FILE        machine-readable result
   slop_check.py --hook pre|post    Claude Code hook mode (reads hook JSON on stdin)
-Ignored regions (code, quotes, deslop:off) are listed in ../SKILL.md.
 """
 import json, os, re, shlex, sys
 
@@ -29,8 +28,8 @@ PROSE_EXT = {".md", ".mdx", ".markdown", ".txt", ".rst", ".adoc"}
 SKIP_PATH_PARTS = (
     "/node_modules/", "/vendor/", "/.git/", "/memory/", "/.claude/projects/",
     "/transcripts/", "/fixtures/", "/__snapshots__/",
-    "CHANGELOG", "LICENSE", "NOTICE",
 )
+SKIP_STEMS = {"changelog", "license", "notice", "third-party-notices"}
 COMPILED = [(pid, sev, re.compile(rx, re.IGNORECASE | re.MULTILINE), msg)
             for pid, sev, rx, msg in PATTERNS]
 
@@ -60,7 +59,7 @@ def strip_ignored(text):
 def blank_url(m):
     """Blank a URL but keep its tracking parameters, so the utm rule sees them."""
     url = m.group(0)
-    kept = "".join(re.findall(r"[?&](?:utm_source|referrer)=[^&\s]*", url))
+    kept = "".join(re.findall(r"[?&](?:utm_source|referrer)=[^&\s]*", url, re.I))
     return kept + " " * (len(url) - len(kept))
 
 
@@ -111,7 +110,8 @@ GH_PUBLISH = {("pr", "create"), ("pr", "edit"), ("pr", "comment"), ("pr", "revie
 def is_prose_path(path):
     if not path or os.path.splitext(path)[1].lower() not in PROSE_EXT:
         return False
-    return not any(part in path for part in SKIP_PATH_PARTS)
+    stem = os.path.splitext(os.path.basename(path))[0].lower()
+    return stem not in SKIP_STEMS and not any(part in "/" + path for part in SKIP_PATH_PARTS)
 
 
 def file_disabled(path):
@@ -149,9 +149,18 @@ def gh_texts(command):
 def gh_argv_texts(argv):
     while argv and (argv[0] == "env" or re.match(r"^\w+=", argv[0])):
         argv = argv[1:]
-    if len(argv) < 3 or os.path.basename(argv[0]) != "gh" or (argv[1], argv[2]) not in GH_PUBLISH:
+    if not argv or os.path.basename(argv[0]) != "gh":
         return []
-    texts, i = [], 3
+    words, i = [], 1  # the subcommand pair, skipping flags such as -R o/r anywhere
+    while i < len(argv) and len(words) < 2:
+        if argv[i] in ("-R", "--repo"):
+            i += 1
+        elif not argv[i].startswith("-"):
+            words.append(argv[i])
+        i += 1
+    if tuple(words) not in GH_PUBLISH:
+        return []
+    texts = []
     while i < len(argv):
         arg, value = argv[i], None
         if "=" in arg and arg.split("=", 1)[0] in GH_TEXT_FLAGS:
@@ -179,7 +188,7 @@ def collect_strings(node, out, key=None):
     elif isinstance(node, list):
         for v in node:
             collect_strings(v, out, key)
-    elif isinstance(node, str) and key in PUBLISH_KEYS and len(node.split()) >= 3:
+    elif isinstance(node, str) and key in PUBLISH_KEYS and len(node.split()) >= 2:
         out.append(node)
 
 
@@ -224,7 +233,9 @@ def hook(mode):
                                       "permissionDecision": "deny",
                                       "permissionDecisionReason": f"deslop: {report}\n{advice}"}}
     else:
-        out = {"decision": "block", "reason": f"deslop: {report}\n{advice}"}
+        # additionalContext reaches the agent without stopping its turn.
+        out = {"hookSpecificOutput": {"hookEventName": "PostToolUse",
+                                      "additionalContext": f"deslop: {report}\n{advice}"}}
     print(json.dumps(out))
     return 0
 

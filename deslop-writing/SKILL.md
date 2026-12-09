@@ -57,7 +57,7 @@ print nothing on a pass. The `deslop` router has the `settings.json` snippet. A 
 
 The detector covers the tells a regex can see. Structure tells (staged run-ups,
 recap endings, identical paragraph shapes) need a reader. Read the merged catalog
-in `references/` for all 138, grouped by framing, structure, words, punctuation,
+in [references/catalog.md](references/catalog.md) for all 138, grouped by framing, structure, words, punctuation,
 tone, chat residue and Chinese.
 
 ## When not to apply

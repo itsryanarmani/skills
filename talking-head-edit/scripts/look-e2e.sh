@@ -9,7 +9,9 @@
 #   F7 the exit code does not tell flags (1) from a clean video (0)
 #   F8 an error (missing file, empty file, wrong model) exits 1 and reads as head turns
 #   F9 a tilted head (roll) that still faces the camera is flagged as a turn
-#   F10 tiles drift from 0.5 s when --fps changes
+#   F10 tiles drift from 0.5 s when --fps changes (6 is fine; 3 cannot hit 0.5 s and must exit 2)
+#   F11 a flag that starts exactly on a join maps to the removed gap instead of the next segment
+#   F12 a missing OpenCV exits 1 (flags) instead of 2
 # The clip is two still photos of an invented person (fixtures/), front and side:
 # 3 s front, 1.5 s side (3.0-4.5 s), 3 s front. A CONTROL run with the turn threshold
 # set out of reach must fail F1, or the test cannot see a missed turn.
@@ -36,20 +38,25 @@ python3 "$here/look.py" "Name, Role clip.mp4" --out "sheets dir" --report report
 python3 "$here/look.py" front-only.mp4 --out front > front.json; rc_front=$?
 python3 "$here/look.py" "Name, Role clip.mp4" --out ctl --yaw 99 > ctl.json; rc_ctl=$?
 python3 "$here/look.py" tilted.mp4 --out tilt > tilt.json; rc_tilt=$?
-python3 "$here/look.py" "Name, Role clip.mp4" --out f3 --fps 3 > f3.json
+python3 "$here/look.py" "Name, Role clip.mp4" --out f6 --fps 6 > f6.json
+python3 "$here/look.py" "Name, Role clip.mp4" --out f3 --fps 3 > /dev/null 2>&1; rc_f3=$?
+python3 -I -S "$here/look.py" front-only.mp4 > /dev/null 2>&1; rc_nocv=$?   # -S: no site-packages, so no cv2
 python3 "$here/look.py" no-such-file.mp4 > /dev/null 2>&1; rc_missing=$?
 python3 "$here/look.py" empty.mp4 > /dev/null 2>&1; rc_empty=$?
 python3 "$here/look.py" front-only.mp4 --model bad.onnx > /dev/null 2>&1; rc_model=$?
 set -e
 
-python3 - "$verdict" "$rc_turn" "$rc_front" "$rc_ctl" "$rc_tilt" "$rc_missing" "$rc_empty" "$rc_model" <<'PY'
+python3 - "$verdict" "$here" "$rc_turn" "$rc_front" "$rc_ctl" "$rc_tilt" "$rc_missing" "$rc_empty" "$rc_model" "$rc_f3" "$rc_nocv" <<'PY'
 import json, os, sys
-out, rc_turn, rc_front, rc_ctl, rc_tilt, rc_missing, rc_empty, rc_model = sys.argv[1], *map(int, sys.argv[2:])
+out, here = sys.argv[1], sys.argv[2]
+rc_turn, rc_front, rc_ctl, rc_tilt, rc_missing, rc_empty, rc_model, rc_f3, rc_nocv = map(int, sys.argv[3:])
+sys.path.insert(0, here); import look
 def load(p):
     try: return json.load(open(p))
     except Exception: return {"flags": [], "sheets": [], "samples": 0}
 t, f, c = load("turn.json"), load("front.json"), load("ctl.json")
-tilt, f3 = load("tilt.json"), load("f3.json")
+tilt, f6 = load("tilt.json"), load("f6.json")
+tile_t = [k / 6 for k in range(45)][::3]   # --fps 6 samples, every 3rd is a tile
 turned = [x for x in t["flags"] if x["end"] > 3.0 and x["start"] < 4.5]
 def covers(flags):
     return any(x["start"] <= 3.3 and x["end"] >= 4.2 for x in flags)
@@ -66,7 +73,9 @@ checks = {
   "F7 exit 1 with flags, 0 when clean": rc_turn == 1 and rc_front == 0,
   "F8 errors exit 2 (missing file, empty file, wrong model)": (rc_missing, rc_empty, rc_model) == (2, 2, 2),
   "F9 a 30 degree tilt facing the camera is not flagged": rc_tilt == 0 and not tilt["flags"],
-  "F10 one tile per 0.5 s at --fps 3": sum(n for _, n in f3.get("sheet_tiles", [])) == 15,
+  "F10 15 tiles at --fps 6, and --fps 3 exits 2": sum(n for _, n in f6.get("sheet_tiles", [])) == 15 and rc_f3 == 2,
+  "F11 a start on a join maps to the next segment": look.source_of(2.0, [[0, 2], [5, 12]], start=True) == 5.0 and look.source_of(2.0, [[0, 2], [5, 12]]) == 2.0,
+  "F12 a missing OpenCV exits 2": rc_nocv == 2,
   "CONTROL: an unreachable turn threshold misses the turn": not covers(c["flags"]),
 }
 res = {"exit_codes": {"missing": rc_missing, "empty": rc_empty, "model": rc_model, "tilt": rc_tilt}, "turn": t["flags"], "front_flags": f["flags"], "control_flags": c["flags"], "checks": checks, "pass": all(checks.values())}

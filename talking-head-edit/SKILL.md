@@ -58,6 +58,7 @@ python3 scripts/look.py in-edited.mp4 --report in-edited.report.json   # exit 1 
   within +-0.08 and the turn read 1.2 to 4.0: one flag, no false ones, 18 s for 208 s.
 - **Writes face sheets** (`<name>-look/look-NN.jpg`): one tile per 0.5 s, a fixed
   crop around the face, the time on each tile, flagged tiles in red. 60 s a sheet.
+  `--fps` must be a multiple of 2 so the tiles land on the 0.5 s grid.
 - **Read every sheet before graphics.** Look for what the detector cannot see: eyes
   up or away while the head stays still (yaw read 0.0 through the thinking face),
   a mouth that moves with no sound, a hand across the face, a lean out of frame.

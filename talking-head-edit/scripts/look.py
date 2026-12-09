@@ -22,8 +22,13 @@ def die(msg):
     print(f"look: {msg}", file=sys.stderr)
     sys.exit(2)
 
-import cv2
-import numpy as np
+
+try:  # a missing library is an error (2), not "flags" (1)
+    import cv2
+    import numpy as np
+    cv2.FaceDetectorYN
+except (ImportError, AttributeError) as e:
+    die(f"needs numpy and opencv-python-headless 5.x with cv2.FaceDetectorYN ({e})")
 
 MODEL_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
 MODEL_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
@@ -65,11 +70,12 @@ def frames(path, fps):
         die(f"ffmpeg stopped with exit {p.returncode} while reading {path}")
 
 
-def source_of(t, keep):
-    """Output second -> source second through edit.py's keep list."""
+def source_of(t, keep, start=False):
+    """Output second -> source second through edit.py's keep list. On an exact join a start
+    maps to the next segment's start, an end to the previous segment's end."""
     acc = 0.0
     for a, b in keep:
-        if t <= acc + (b - a):
+        if t < acc + (b - a) or (not start and t == acc + (b - a)):
             return a + (t - acc)
         acc += b - a
     return keep[-1][1] if keep else t
@@ -90,9 +96,11 @@ def run():
     ap.add_argument("--out", help="folder for the face sheets (default: next to the video)")
     ap.add_argument("--report", help="edit.py report (its keep list maps flags to source seconds)")
     ap.add_argument("--yaw", type=float, default=0.4, help="head-turn threshold (nose offset / eye distance)")
-    ap.add_argument("--fps", type=float, default=4.0, help="samples per second for the detector")
+    ap.add_argument("--fps", type=float, default=4.0, help="samples per second, a multiple of 2 (default 4)")
     ap.add_argument("--model", help="YuNet ONNX file (default: download once to ~/.cache/talking-head/models)")
     a = ap.parse_args()
+    if a.fps < 2 or abs(a.fps / 2 - round(a.fps / 2)) > 1e-9:  # tiles sit on the sample grid
+        die("--fps must be a whole multiple of 2 (2, 4, 6, ...) so tiles land every 0.5 s")
 
     det, rows, imgs = None, [], []
     for i, fr in enumerate(frames(a.src, a.fps)):
@@ -132,7 +140,7 @@ def run():
     if a.report:
         keep = json.load(open(a.report)).get("keep", [])
         for f in flags:
-            f["source"] = [round(source_of(f["start"], keep), 2), round(source_of(f["end"], keep), 2)]
+            f["source"] = [round(source_of(f["start"], keep, start=True), 2), round(source_of(f["end"], keep), 2)]
 
     # face sheets: one fixed crop around the median face, one tile per 0.5 s, 12 x 10 per sheet
     boxes = np.array([r["face"] for r in rows if r["face"]]) if any(r["face"] for r in rows) else None

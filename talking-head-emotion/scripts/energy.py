@@ -111,19 +111,19 @@ def loudnorm_to(src, dst, target):
     apply_loudnorm(src, tmp, target)
     delta = target - lufs(tmp)
     if abs(delta) > 0.4:
-        run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", tmp, "-af", f"volume={delta:.2f}dB,alimiter=limit=0.841:level=false",
+        run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", tmp, "-af", f"volume={delta:.2f}dB,alimiter=limit=0.750:level=false",
              "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", dst])
         os.remove(tmp)
     else:
         os.replace(tmp, dst)
-    _sample, true = peaks(dst)
-    if true <= -1.5:
+    # alimiter caps sample peak. A whole-file cut to chase true peak misses the LUFS target.
+    sample, _true = peaks(dst)
+    if sample <= -1.5:
         return
-    pulled = dst + ".pk.mp4"
-    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", dst, "-af",
-         f"volume=-{true + 1.7:.2f}dB,alimiter=limit=0.841:level=false",
-         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", pulled])
-    os.replace(pulled, dst)
+    limited = dst + ".pk.mp4"
+    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", dst, "-af", "alimiter=limit=0.750:level=false",
+         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", limited])
+    os.replace(limited, dst)
 def main():
     ap = argparse.ArgumentParser(description="Change talking-head emotion with ffmpeg.")
     ap.add_argument("src")

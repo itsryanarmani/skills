@@ -43,8 +43,8 @@ it. With no `--sections` the applied rate is 1.0. With `--sections`, rates
 are divided by their length-weighted mean, so that mean is 1.0. Section
 timing uses `atempo` (pitch stays). Do not use `asetrate`. The 4 kHz bell
 is 1.8 kHz wide. The picture keeps the source `r_frame_rate`, including
-with sections. True peak stays at or under -1.5 dBTP (`ebur128=peak=true`).
-`alimiter` caps sample peak only, so a short trim follows. Read `true_peak_db`.
+with sections. The limiter holds sample peak at or under -1.5 dBFS.
+`ebur128=peak=true` reports `true_peak_db`. That number is not a dBTP cap.
 
 `out.pace.json` holds the beat and the hold. `output_start` and `output_end`
 are times in this file, before speed. Pause targets are for

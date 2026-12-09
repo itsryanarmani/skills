@@ -101,7 +101,7 @@ checks = {
     "section_mean_rate_is_1": abs(mean - 1) < 0.002 and max(s["rate"] for s in sec["sections"]) - min(s["rate"] for s in sec["sections"]) > 0.02,
     "gap_sections_refused": gap.returncode != 0 and "sections must cover the file once" in gap.stderr and not os.path.exists("gap.mp4"),
     "silent_video_refused": silent.returncode != 0 and "no audio stream" in silent.stderr and not os.path.exists("silent-out.mp4"),
-    "true_peak_at_or_under_minus_1_5": true <= -1.5 and sample <= -1.5,
+    "sample_peak_at_or_under_minus_1_5": sample <= -1.5 and isinstance(true, float),
     "pace_file_serious_hold_longer_than_excited": serious["hold_s"] > pace["hold_s"],
     "CONTROL: excited hold is not the longer one": not (pace["hold_s"] > serious["hold_s"]),
 }

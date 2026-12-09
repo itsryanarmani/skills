@@ -43,13 +43,15 @@ whose text fails and hands the agent the hits after a prose file edit. Merge thi
 ```json
 {"hooks": {
   "PreToolUse": [
-    {"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook pre"}]},
+    {"matcher": "Bash", "hooks": [{"type": "command", "command": "f=~/.claude/skills/deslop-writing/scripts/slop_check.py; [ -f $f ] && python3 $f --hook pre || true"}]},
     {"matcher": "^mcp__.*__(pull_request_create|pull_request_update|pull_request_respond|pull_request_review|create_issue|comment_on_issue|create_draft|edit_draft|create_comment|add_comment_to_thread)$",
-     "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook pre"}]}],
+     "hooks": [{"type": "command", "command": "f=~/.claude/skills/deslop-writing/scripts/slop_check.py; [ -f $f ] && python3 $f --hook pre || true"}]}],
   "PostToolUse": [
-    {"matcher": "Write|Edit|MultiEdit", "hooks": [{"type": "command", "command": "python3 ~/.claude/skills/deslop-writing/scripts/slop_check.py --hook post"}]}]}}
+    {"matcher": "Write|Edit|MultiEdit", "hooks": [{"type": "command", "command": "f=~/.claude/skills/deslop-writing/scripts/slop_check.py; [ -f $f ] && python3 $f --hook post || true"}]}]}}
 ```
 
-The MCP matcher is anchored because Claude Code tests it unanchored. Rename the tools
+The `[ -f ]` guard keeps a missing script from blocking every call: `python3` exits 2
+on a missing file, and exit 2 blocks a PreToolUse tool. The MCP matcher is anchored
+because Claude Code tests it unanchored. Rename the tools
 to match your MCP servers.
 Media has no automatic gate. The review gate in each media member is the gate.

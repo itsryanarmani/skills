@@ -29,3 +29,6 @@ Scripts live in `itsryanarmani/scripts` under `content-engine/`. Round output go
 
 ## Breakdown checklist
 Hook (first 3 s, quote it, type) / structure beats with times / storyboard / framing and shots / on-camera style / audio and music / CTA / why it works / one steal-able pattern.
+
+## Storyboard template
+For planning a TikTok short (hook options, beat table, captions, audio, props and setup, CTA, pre-post checklist), copy [tiktok-short-storyboard-template.md](tiktok-short-storyboard-template.md), one per video.

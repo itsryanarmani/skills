@@ -145,6 +145,10 @@ Make what agents ship read as chosen, not generated. Start at the router.
 | [deslop-audio](deslop-audio/SKILL.md) | Script-for-the-ear checklist and a gate with transcript diff, silence and loudness checks. |
 | [deslop-ui](deslop-ui/SKILL.md) | Grep checks and a review gate for AI-default pages, components and slide decks. |
 
+Drive real iPhones from a Mac with [private-repo-32ef-ios](private-repo-32ef-ios/SKILL.md) through WebDriverAgent and Appium. It lists seven setup faults from a live install, the registration and task API, a detection risk table marked untested, and notes for more than one phone. The first TikTok run failed on a zoomed screen. The skill says so.
+
+`npx skills add pooriaarab/skills/private-repo-32ef-ios`
+
 ### Standalone
 
 | Skill | Description |

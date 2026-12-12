@@ -2,6 +2,6 @@
   "name": "tool-tally",
   "version": "0.1.0",
   "description": "Counts tool calls beside the spinner, adds /tally, and refuses force pushes",
-  "author": { "name": "Pooria Arab" },
+  "author": { "name": "Ryan Armani" },
   "repository": "https://github.com/itsryanarmani/skills"
 }

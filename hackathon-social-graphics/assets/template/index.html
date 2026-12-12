@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event social kit</title>
+<!-- Collab livestream poster. One frame per load: ?size=portrait|square|landscape|wide&theme=<name>. Every word comes from config.json. -->
+<style>
+@font-face{font-family:Head;src:url(fonts/head.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:Body;src:url(fonts/body.woff2) format('woff2');font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#2a2a2a}
+#f{position:relative;overflow:hidden;background:var(--bg);color:var(--text);font-family:Body,system-ui,sans-serif;--skew:-14deg}
+.photo{position:absolute;inset:0}
+.art{position:absolute;background:center/contain no-repeat}
+.hosts{position:absolute;display:flex;align-items:center;font-weight:700;letter-spacing:-.01em;line-height:1;white-space:nowrap}
+.hosts i{display:block;width:.06em;height:1.1em;margin:0 .85em;background:currentColor;opacity:.45}
+.hosts canvas{display:block}
+.copy{position:absolute;display:flex;flex-direction:column;align-items:flex-start}
+.label{display:flex;align-items:stretch;margin-left:-.8em;font-weight:700;line-height:1;white-space:nowrap}
+.label b,.label span{position:relative;isolation:isolate;display:flex;align-items:center;gap:.55em;padding:.42em .8em .46em}
+.label b{color:var(--tagText)}
+.label b::before,.label span::before{content:'';position:absolute;inset:0;z-index:-1;transform:skewX(var(--skew))}
+.label b::before{background:var(--tag)}
+.label span{margin-left:.32em;color:var(--text)}
+.label span::before{border:.09em solid var(--tag)}
+.air{width:.5em;height:.5em;border-radius:50%;background:var(--dot);box-shadow:0 0 0 .14em var(--tag),0 0 0 .24em var(--dot)}
+h1{font-family:Head,sans-serif;font-weight:700;letter-spacing:-.03em;line-height:.9}
+.band{position:relative;isolation:isolate;padding:.1em .38em .16em .3em;font-family:Head,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1;color:var(--ink);white-space:nowrap}
+.band::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--band);transform:skewX(var(--skew))}
+.sub{font-weight:700;line-height:1.15}
+.lines{display:flex;flex-wrap:wrap;column-gap:.55em;row-gap:.25em;font-weight:700;line-height:1.2;opacity:.72}
+.lines span+span::before{content:'·';margin-right:.55em;opacity:.6}
+.foot{position:absolute;font-weight:600;line-height:1.2;opacity:.8;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="f"></div>
+<script type="module">
+/* Every box in px. pad: margin to the frame. art: [right, top, width] (right may be negative to bleed).
+   Copy sits on the bottom margin and grows upward; the hosts lockup sits top-left. Fonts in px. */
+const SIZES = {
+  portrait:  { w: 1080, h: 1350, pad: 72,  art: [-100, 135, 840], panel: [0.25, 0.125, 0.8, 0.31], artPhoto: [-60, 345, 500], f: { hosts: 42, label: 32, title: 146, band: 78, sub: 44, line: 34, foot: 28 } },
+  square:    { w: 1080, h: 1080, pad: 64,  art: [-80, 150, 680],  panel: [0.4, 0.145, 0.65, 0.29], artPhoto: [-50, 270, 420], f: { hosts: 38, label: 28, title: 124, band: 64, sub: 38, line: 32, foot: 26 } },
+  landscape: { w: 1200, h: 675,  pad: 64,  art: [-90, 70, 620],   panel: [0.53, 0.08, 0.55, 0.63], artPhoto: [-30, 300, 400], f: { hosts: 34, label: 26, title: 94, band: 50, sub: 30, line: 25, foot: 25 } },
+  wide:      { w: 1920, h: 1080, pad: 108, art: [-60, 110, 1040], panel: [0.52, 0.1, 0.55, 0.62], artPhoto: [-40, 470, 620], f: { hosts: 54, label: 40, title: 156, band: 84, sub: 48, line: 40, foot: 40 } },
+};
+const MIN_TEXT = 0.02, HIT = 0.004; // smallest text as a share of width; share of a text box allowed over art pixels
+const report = { ok: false, size: null, w: 0, h: 0, problems: [] }; window.__report = report;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lum = (hex) => { const v = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+try {
+  const cfg = await (await fetch('config.json', { cache: 'no-store' })).json();
+  const key = new URLSearchParams(location.search).get('size') || 'portrait', S = SIZES[key];
+  if (!S) throw new Error(`unknown size "${key}"`);
+  const themes = cfg.themes ?? { dark: {} }, theme = new URLSearchParams(location.search).get('theme') || Object.keys(themes)[0];
+  if (!themes[theme]) throw new Error(`unknown theme "${theme}"`);
+  Object.assign(report, { size: key, theme, w: S.w, h: S.h });
+  const t = themes[theme], base = t.base ?? theme; // base picks the logo and art variants; a theme may also set photo, art, artScale
+  const f = document.getElementById('f'), C = { bg: '#0b0a0d', text: '#ffffff', ink: '#0b0a0d', band: '#c3a0ff', tag: '#ffffff', tagText: '#0b0a0d', dot: '#ff7d3b' };
+  for (const k of Object.keys(C)) if (t[k]) C[k] = t[k];
+  Object.assign(f.style, { width: S.w + 'px', height: S.h + 'px' });
+  for (const [k, v] of Object.entries(C)) f.style.setProperty('--' + k, v);
+  for (const [fg, bg, what] of [[C.text, C.bg, 'text on background'], [C.ink, C.band, 'band text'], [C.tagText, C.tag, 'label text']])
+    if (contrast(fg, bg) < 4.5) report.problems.push(`${what} contrast is ${contrast(fg, bg).toFixed(1)}:1, under 4.5:1`);
+
+  const P = S.pad, title = (Array.isArray(cfg.title) ? cfg.title : [cfg.title]).map(esc).join('<br>');
+  f.innerHTML = `
+    ${t.photo ? `<canvas class="photo"></canvas>` : ''}
+    ${(t.art ?? cfg.art) ? `<div class="art"></div>` : ''}
+    ${cfg.hosts?.length ? `<p class="hosts" style="left:${P}px;top:${P}px;font-size:${S.f.hosts}px">${cfg.hosts.map((h, i) => `<span data-i="${i}">${esc(h.name ?? h)}</span>`).join('<i></i>')}</p>` : ''}
+    <div class="copy" style="left:${P}px;bottom:${P + (cfg.foot ? S.f.foot * 2.2 : 0)}px">
+      ${cfg.label ? `<p class="label" style="font-size:${S.f.label}px;margin-bottom:${S.f.label * 0.9}px"><b>${cfg.live ? '<i class="air"></i>' : ''}${esc(cfg.label)}</b>${cfg.when ? `<span>${esc(cfg.when)}</span>` : ''}</p>` : ''}
+      <h1 style="font-size:${S.f.title}px">${title}</h1>
+      ${cfg.band ? `<p class="band" style="font-size:${S.f.band}px;margin:${S.f.band * 0.10}px 0 0 ${-S.f.band * 0.3}px">${esc(cfg.band)}</p>` : ''}
+      ${cfg.sub ? `<p class="sub" style="font-size:${S.f.sub}px;margin-top:${S.f.sub * 1.5}px">${esc(cfg.sub)}</p>` : ''}
+      ${cfg.lines?.length ? `<p class="lines" style="font-size:${S.f.line}px;margin-top:${S.f.line * (cfg.sub ? 0.3 : 0.9)}px">${cfg.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</p>` : ''}
+    </div>
+    ${cfg.foot ? `<p class="foot" style="left:${P}px;bottom:${P}px;font-size:${S.f.foot}px">${esc(cfg.foot)}</p>` : ''}`;
+
+  await document.fonts.ready;
+  for (const fam of ['Head', 'Body']) if (!document.fonts.check(`700 40px ${fam}`)) report.problems.push(`font ${fam} did not load`);
+
+  /* Logos: drawn large, trimmed to their ink so built-in padding never skews the lockup, shown at the hosts' cap height. */
+  for (const el of f.querySelectorAll('.hosts span')) {
+    const h = cfg.hosts[el.dataset.i], src = h.logo?.[base] ?? h.logo; if (!src || typeof src !== 'string') continue;
+    try {
+      const im = new Image(); im.src = src; await im.decode();
+      const W = 1600, H = Math.round(W * im.naturalHeight / im.naturalWidth), c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data; let L = W, T = H, R = 0, B = 0;
+      for (let k = 3; k < d.length; k += 4) if (d[k] > 20) { const n = (k - 3) / 4, X = n % W, Y = (n / W) | 0; if (X < L) L = X; if (X > R) R = X; if (Y < T) T = Y; if (Y > B) B = Y; }
+      const o = document.createElement('canvas'); o.width = R - L + 1; o.height = B - T + 1; o.getContext('2d').drawImage(c, L, T, o.width, o.height, 0, 0, o.width, o.height);
+      const ht = S.f.hosts * (h.scale ?? 1); o.style.height = ht + 'px'; o.style.marginTop = S.f.hosts * (h.dy ?? 0) * 2 + 'px'; o.style.width = ht * o.width / o.height + 'px'; o.setAttribute('role', 'img'); o.setAttribute('aria-label', h.name ?? '');
+      el.replaceWith(o);
+    } catch { report.problems.push(`logo "${src}" did not load`); }
+  }
+
+  /* Photo themes: a duotone photo panel behind the art. Contrast is still measured on the real pixels under each text box. */
+  let bgAt = null;
+  const pc = f.querySelector('.photo');
+  if (pc) {
+    try {
+      const im = new Image(); im.src = t.photo; await im.decode();
+      pc.width = S.w; pc.height = S.h; const g = pc.getContext('2d', { willReadFrequently: true });
+      /* The photo sits in a slanted panel (the brand's skew), as a duotone of three theme colours. Hard edges, no scrims. */
+      const [px0, py0, pw, ph] = S.panel.map((v, i) => Math.round(v * (i % 2 ? S.h : S.w))), sk = Math.tan(14 * Math.PI / 180) * ph;
+      g.fillStyle = C.bg; g.fillRect(0, 0, S.w, S.h);
+      const tmp = document.createElement('canvas'); tmp.width = pw + Math.ceil(sk); tmp.height = ph; const tx = tmp.getContext('2d', { willReadFrequently: true });
+      const k = Math.max(tmp.width / im.naturalWidth, ph / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+      tx.imageSmoothingQuality = 'high'; tx.drawImage(im, (tmp.width - dw) * (t.photoX ?? 0.5), (ph - dh) * (t.photoY ?? 0.5), dw, dh);
+      const id = tx.getImageData(0, 0, tmp.width, ph), q = id.data, Ls = new Float32Array(q.length / 4);
+      for (let i = 0, n = 0; i < q.length; i += 4, n++) Ls[n] = 0.2126 * q[i] + 0.7152 * q[i + 1] + 0.0722 * q[i + 2];
+      const sorted = Ls.slice().sort(), lo = sorted[(sorted.length * 0.02) | 0], hi = sorted[(sorted.length * 0.98) | 0];
+      const stops = (t.photoStops ?? ['#2b0b73', '#7c34ff', '#efe6ff']).map((h) => [1, 3, 5].map((j) => parseInt(h.slice(j, j + 2), 16)));
+      for (let i = 0, n = 0; i < q.length; i += 4, n++) {
+        const v = Math.max(0, Math.min(1, (Ls[n] - lo) / (hi - lo || 1))), a = v < 0.5 ? stops[0] : stops[1], b = v < 0.5 ? stops[1] : stops[2], u = v < 0.5 ? v * 2 : v * 2 - 1;
+        q[i] = a[0] + (b[0] - a[0]) * u; q[i + 1] = a[1] + (b[1] - a[1]) * u; q[i + 2] = a[2] + (b[2] - a[2]) * u;
+      }
+      tx.putImageData(id, 0, 0);
+      g.save(); g.beginPath(); g.moveTo(px0 + sk, py0); g.lineTo(px0 + pw + sk, py0); g.lineTo(px0 + pw, py0 + ph); g.lineTo(px0, py0 + ph); g.closePath(); g.clip();
+      g.drawImage(tmp, px0, py0); g.restore();
+      bgAt = (r) => { const F0 = f.getBoundingClientRect(), x = Math.max(0, r.left - F0.left) | 0, y = Math.max(0, r.top - F0.top) | 0, w = Math.min(S.w - x, r.width) | 0, h = Math.min(S.h - y, r.height) | 0; if (w < 1 || h < 1) return null;
+        const px = g.getImageData(x, y, w, h).data, ls = []; for (let i = 0; i < px.length; i += 16) ls.push(0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2])); ls.sort((a, b) => a - b); return ls; };
+    } catch { report.problems.push(`photo "${t.photo}" did not load`); }
+  }
+
+  /* Art: the ratio comes from the file itself. Its pixels are kept so text can be tested against them. */
+  const artEl = f.querySelector('.art'), GAP = S.w * 0.03;
+  let img = null, artHit = () => 0;
+  const artCfg = t.art ?? cfg.art, artSrc = artCfg?.[base] ?? artCfg, artW = (t.photo ? S.artPhoto : S.art)[2] * (t.artScale ?? 1);
+  const AP = t.photo ? S.artPhoto : S.art;
+  const place = (wd) => { const [ar, at] = AP, ht = wd / (img.naturalWidth / img.naturalHeight); Object.assign(artEl.style, { right: ar + 'px', top: at + 'px', width: wd + 'px', height: ht + 'px', backgroundImage: `url('${artSrc}')` }); };
+  const measure = () => {
+    const box = artEl.getBoundingClientRect(), cv = document.createElement('canvas'); cv.width = box.width; cv.height = box.height;
+    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, box.width, box.height);
+    artHit = (t) => { const r = { left: t.left - GAP, top: t.top - GAP, right: t.right + GAP, bottom: t.bottom + GAP }, L = Math.max(r.left, box.left), T = Math.max(r.top, box.top), R = Math.min(r.right, box.right), B = Math.min(r.bottom, box.bottom); if (R <= L || B <= T) return 0;
+      const d = x.getImageData(L - box.left, T - box.top, R - L, B - T).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n / ((r.right - r.left) * (r.bottom - r.top)); };
+  };
+  if (artEl) {
+    try { img = new Image(); img.src = artSrc; await img.decode(); place(artW); measure(); } catch { img = null; report.problems.push(`art "${artSrc}" did not load`); }
+  }
+  /* Longer copy can reach the art. Shrink the art, right edge fixed, only while text comes within GAP of it. */
+  const texts = [...f.querySelectorAll('.copy > *, .hosts, .foot')];
+  if (img) {
+    const hits = () => texts.some((el) => artHit(el.getBoundingClientRect()) > HIT);
+    for (let k = 0.96; hits() && k > 0.69; k -= 0.02) { place(artW * k); measure(); }
+    if (hits()) report.problems.push('too much copy: the art would have to shrink below 70%');
+  }
+
+  /* Checks: every text box 3% inside the frame and 3% clear of the art, big enough for a phone, no [brackets] left. */
+  const F = f.getBoundingClientRect(), safe = S.w * 0.03;
+  for (const el of texts) {
+    const r = el.getBoundingClientRect(), name = el.className || el.tagName.toLowerCase(), px = parseFloat(getComputedStyle(el).fontSize);
+    if (r.left < F.left + safe || r.right > F.right - safe || r.top < F.top + safe || r.bottom > F.bottom - safe) report.problems.push(`${name} is outside the safe area`);
+    if (px < S.w * MIN_TEXT) report.problems.push(`${name} text is ${px}px, under ${Math.ceil(S.w * MIN_TEXT)}px`);
+    if (artHit(r) > HIT) report.problems.push(`${name} sits on the art (${(artHit(r) * 100).toFixed(1)}% of its box)`);
+    const under = bgAt && !el.matches('.band, .label') ? bgAt(r) : null; // the band and label have their own fill, checked by colour above
+    if (under?.length) { const worst = lum(C.text) > 0.5 ? under[Math.floor(under.length * 0.95)] : under[Math.floor(under.length * 0.05)], cr = (Math.max(lum(C.text), worst) + 0.05) / (Math.min(lum(C.text), worst) + 0.05);
+      if (cr < 4.5) report.problems.push(`${name} contrast over the photo is ${cr.toFixed(1)}:1, under 4.5:1`); }
+  }
+  if (/\[[^\]]*\]/.test(f.textContent)) report.problems.push('a [bracket] is still unfilled: not ready to post');
+  report.ok = report.problems.length === 0;
+} catch (e) { report.problems.push(String(e.message ?? e)); }
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

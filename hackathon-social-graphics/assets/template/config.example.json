@@ -1,0 +1,21 @@
+{
+  "hosts": [
+    {"name": "<Host A>", "logo": {"dark": "logos/host-a-white.svg", "light": "logos/host-a-black.svg"}, "scale": 1, "dy": 0},
+    {"name": "<Host B>"}
+  ],
+  "label": "Livestream",
+  "live": true,
+  "when": "[Date] · [Time]",
+  "title": ["Example", "Hackathon"],
+  "band": "2027",
+  "sub": "Build something new with AI",
+  "lines": ["March 5–7, 2027", "Online"],
+  "foot": "",
+  "art": "art.png",
+  "themes": {
+    "dark": {"bg": "#0b0a0d", "text": "#ffffff", "ink": "#0b0a0d", "band": "#c3a0ff", "tag": "#ffffff", "tagText": "#0b0a0d", "dot": "#ff7d3b"},
+    "light": {"bg": "#f1ecf6", "text": "#0b0a0d", "ink": "#ffffff", "band": "#7c34ff", "tag": "#0b0a0d", "tagText": "#ffffff", "dot": "#ff7d3b"},
+    "dark-photo": {"base": "dark", "photo": "photos/team.jpg", "photoStops": ["#140733", "#4a1d9e", "#d9c8ff"], "bg": "#0b0a0d", "text": "#ffffff", "ink": "#0b0a0d", "band": "#c3a0ff", "tag": "#ffffff", "tagText": "#0b0a0d", "dot": "#ff7d3b"},
+    "light-photo": {"base": "light", "photo": "photos/team.jpg", "photoStops": ["#4b2a9a", "#a98bf0", "#f7f2ff"], "bg": "#f1ecf6", "text": "#0b0a0d", "ink": "#ffffff", "band": "#7c34ff", "tag": "#0b0a0d", "tagText": "#ffffff", "dot": "#ff7d3b"}
+  }
+}

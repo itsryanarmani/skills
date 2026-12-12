@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sponsor graphics</title>
+<!-- One frame per load: ?g=welcome|wall|badge&id=<partner>&size=feed|story|square&theme=dark|light
+     Everything event-specific comes from campaign.json: words, palette, font, mark, cursor, and partners[] (name, file, scale, field).
+     The page reads palette roles ink, paper and white only. See README.md. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#2a2a2a}
+#f{position:relative;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font),system-ui,sans-serif;font-weight:700;--skew:-14deg;--slab:-6deg}
+.art{position:absolute;z-index:3;background:center/contain no-repeat}
+.blk{position:absolute;display:flex;flex-direction:column;align-items:flex-start}
+.mark{display:flex;align-items:center;gap:.42em;font-weight:900;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.mark svg{height:1.05em;width:auto;color:var(--accent);flex:none}
+.mark b{position:relative;isolation:isolate;margin-left:.3em;padding:.16em .42em .2em;color:var(--bandText);font-weight:900}
+.mark b::before,.band::before,.tag b::before,.tag span::before,.bar::before,.tile::before{content:'';position:absolute;inset:0;z-index:-1}
+.mark b::before{background:var(--band);transform:skewX(var(--skew))}
+h1{font-weight:900;letter-spacing:-.035em;line-height:.86;white-space:nowrap}
+.band{position:relative;isolation:isolate;padding:.1em .38em .16em .32em;font-weight:900;letter-spacing:-.02em;line-height:1;color:var(--bandText);white-space:nowrap}
+.band::before{background:var(--band);transform:skewX(var(--skew))}
+.tag{display:flex;align-items:stretch;margin-left:-.8em;font-weight:700;line-height:1;white-space:nowrap}
+.tag b,.tag span{position:relative;isolation:isolate;display:flex;align-items:center;padding:.42em .8em .46em}
+.tag b{color:var(--tagText)}
+.tag b::before{background:var(--tag);transform:skewX(var(--skew))}
+.tag span{margin-left:.32em;color:var(--text)}
+.tag span::before{border:.09em solid var(--tag);transform:skewX(var(--skew))}
+.big{font-weight:900;letter-spacing:-.025em;line-height:1.02}
+.q{font-weight:700;letter-spacing:-.02em;line-height:1.08;text-wrap:balance}
+.facts{display:flex;flex-wrap:wrap;column-gap:.55em;row-gap:.2em;font-weight:700;line-height:1.2;color:var(--muted)}
+.facts span+span::before{content:'·';margin-right:.55em}
+.facts:has(>.url){flex-direction:column;flex-wrap:nowrap;align-items:flex-start}.facts .row{display:flex;flex-wrap:wrap;column-gap:.55em;row-gap:.2em}.facts>span.url::before{content:none}
+.bar{position:relative;isolation:isolate;padding:.12em .58em .18em .4em;font-weight:900;letter-spacing:-.025em;line-height:1;white-space:nowrap;color:var(--barText,var(--bg))}
+.bar::before{background:var(--c);transform:skewX(var(--skew))}
+.bar.out{color:var(--bandText)}
+.bar.out::before{background:var(--band)}
+.num{font-weight:900;letter-spacing:-.06em;line-height:.74;font-variant-numeric:tabular-nums}
+.tile{position:absolute;isolation:isolate;display:grid;place-items:center}
+.tile::before{background:var(--tile);border-radius:10px;transform:skewX(var(--slab))}
+.tile canvas{display:block}
+.x{font-weight:900;line-height:1;color:var(--muted)}
+.cur{position:absolute;image-rendering:pixelated}
+.nd{display:inline-block;width:.36em;height:.09em;background:currentColor;vertical-align:.27em;margin:0 .05em}
+</style>
+</head>
+<body>
+<div id="f"></div>
+<script type="module">
+const report = { ok: false, problems: [] }; window.__report = report;
+const Q = new URLSearchParams(location.search), g = Q.get('g') || 'save', sizeKey = Q.get('size') || 'feed', themeKey = Q.get('theme') || 'dark';
+/* Frames. top and bot are the margins copy keeps. safeTop/safeBot: no text above or below these; on stories they keep
+   text out of the top 250px (profile row) and the bottom 340px (reply bar) that Instagram covers. */
+const SIZES = {
+  feed:   { w: 1080, h: 1350, side: 96, top: 72,  bot: 72,  safeTop: 32, safeBot: 32 },
+  story:  { w: 1080, h: 1920, side: 96, top: 290, bot: 380, safeTop: 260, safeBot: 340 },
+  square: { w: 1080, h: 1080, side: 64, top: 64,  bot: 64,  safeTop: 32, safeBot: 32 },
+};
+/* Brand: palette, themes, font, mark and cursor come from campaign.json (brand). Palette names may stand in for hex anywhere. */
+const D = await (await fetch('campaign.json', { cache: 'no-store' })).json(), B = D.brand, PAL = B.palette;
+/* colours: a palette name or #rgb / #rrggbb, normalised to lower-case #rrggbb; anything else stops the page */
+const col = (v) => { let c = PAL[v] ?? v; if (/^#[0-9a-f]{3}$/i.test(c)) c = '#' + [...c.slice(1)].map((x) => x + x).join('');
+  if (!/^#[0-9a-f]{6}$/i.test(c)) throw new Error(`colour "${v}" is not #rrggbb or a palette name`); return c.toLowerCase(); };
+const cols = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, typeof v === 'string' && k !== 'logo' && k !== 'tileLogo' ? col(v) : v])); // logo sets, numbers and arrays pass through
+const INK = col('ink'), PAPER = col('paper'), WHITE = PAL.white ? col('white') : '#ffffff', FONT = B.font.family;
+if (/[<>"';{}\\]/.test(FONT)) throw new Error(`font family "${FONT}" has a character a CSS font name cannot hold`);
+const q = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); // for attribute values
+/* the font: a loaded file, or an installed family that really exists (it must not measure like the monospace fallback) */
+const fontProblem = () => { if (B.font.file) return document.fonts.check(`900 40px ${FONT}`) ? null : `${FONT} did not load`;
+  const x = document.createElement('canvas').getContext('2d'), wd = (f) => { x.font = `900 40px ${f}`; return x.measureText('Hamburgefonstiv 0123').width; };
+  return wd(`${FONT}, monospace`) === wd('monospace') ? `font "${FONT}" is not installed` : null; };
+/* sponsor tiles: the theme's tile colour and the logo set drawn on it */
+const THEMES = Object.fromEntries(Object.entries(B.themes).map(([k, v]) => { const t = cols(v); return [k, { ...t, logo: t.tileLogo }]; }));
+const S = SIZES[sizeKey]; const base = themeKey;
+const T = { ...THEMES[base] };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]).replace(/–/g, '<span class="nd" role="img" aria-label="–"></span>');
+const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lum = (hex) => { const v = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const pick = (o) => o[sizeKey] ?? o.feed;
+/* The lockup mark (brand.mark: { viewBox, path }, a string path on an 8x12 grid, or null for none) and the cursor sprite
+   (brand.cursor: rows of k = ink edge, w = fill, . = clear). Both default to neutral shapes; keep them in step with posters.html. */
+const MK = B.mark === undefined ? { viewBox: '0 0 10 10', path: 'M0 0h10v10h-10z' } : typeof B.mark === 'string' ? { viewBox: '0 0 8 12', path: B.mark } : B.mark;
+const MARK = MK ? `<svg viewBox="${q(MK.viewBox)}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${q(MK.path)}"/></svg>` : '';
+const CURSOR = B.cursor ?? ['k...........', 'kk..........', 'kwk.........', 'kwwk........', 'kwwwk.......', 'kwwwwk......', 'kwwwwwk.....', 'kwwwwwwk....', 'kwwwwwwwk...', 'kwwwwwwwwk..', 'kwwwwwkkkkk.', 'kwwkwwk.....', 'kwk.kwwk....', 'kk..kwwk....', 'k....kwwk...', '.....kwwk...', '......kk....'];
+const CW = Math.max(...CURSOR.map((r) => r.length)), CH = CURSOR.length;
+const cursor = (fill, u, x, y) => `<svg class="cur" style="left:${x}px;top:${y}px;width:${CW * u}px;height:${CH * u}px" viewBox="0 0 ${CW} ${CH}" shape-rendering="crispEdges" aria-hidden="true">${CURSOR.flatMap((r, j) => [...r].map((p, i) => p === '.' ? '' : `<rect x="${i}" y="${j}" width="1" height="1" fill="${p === 'k' ? INK : fill}"/>`)).join('')}</svg>`;
+
+try {
+  const E = D.event;
+  if (B.font.file) { const ff = new FontFace(FONT, `url(${B.font.file})`, { weight: '300 900' }); await ff.load().catch(() => { throw new Error(`font file ${B.font.file} did not load`); }); document.fonts.add(ff); }
+  document.documentElement.style.setProperty('--font', FONT);
+  if (!S) throw new Error(`unknown size "${sizeKey}"`); if (!THEMES[base]) throw new Error(`unknown theme "${themeKey}"`);
+  Object.assign(report, { g, size: sizeKey, theme: themeKey, w: S.w, h: S.h });
+  const f = document.getElementById('f'); Object.assign(f.style, { width: S.w + 'px', height: S.h + 'px' });
+  const P = S.side, W = S.w - 2 * P;
+  window.__frame = { W: S.w, H: S.h, P };
+
+  const mark = (px) => `<p class="mark t" style="font-size:${px}px">${MARK}<span>${esc(E.title.join(' '))}</span><b>${esc(E.band)}</b></p>`;
+  const lockup = (title, band, one) => `<h1 class="t fit" style="font-size:${title}px">${E.title.map(esc).join(one ? ' ' : '<br>')}</h1><p class="band t" style="font-size:${band}px;margin:${band * 0.2}px 0 0 ${-band * 0.32}px">${esc(E.band)}</p>`;
+  /* a facts line; event.url, when listed, always gets its own line under the rest */
+  const facts = (px, list, mt = 0, center) => `<p class="facts t" style="font-size:${px}px;margin-top:${mt}px${center ? ';align-items:center;text-align:center' : ''}">${(() => { const rest = list.filter((l) => l !== E.url).map((l) => `<span>${esc(l)}</span>`).join(''); return list.includes(E.url) ? `<span class="row">${rest}</span><span class="url">${esc(E.url)}</span>` : rest; })()}</p>`;
+  const tag = (px, a, b, mb) => `<p class="tag t" style="font-size:${px}px;margin-bottom:${mb}px"><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</p>`;
+  const top = (inner) => `<div class="blk" style="left:${P}px;top:${S.top}px">${inner}</div>`;
+  const bot = (inner, gap = 0) => `<div class="blk" style="left:${P}px;bottom:${S.bot}px;gap:${gap}px">${inner}</div>`;
+
+  let html = '', art = null, tiles = [];
+  /* art: [right, top, width]; right may be negative to bleed. Text near it shrinks it (right edge fixed). */
+  if (g === 'welcome') {
+    const p = D.partners.find((x) => x.id === Q.get('id')); if (!p) throw new Error(`unknown partner "${Q.get('id')}"`);
+    const h = p.host ? D.welcome.host : D.welcome.h;
+    const hs = pick({ feed: p.host ? 170 : 140, story: p.host ? 180 : 136 });
+    /* a full-bleed field per partner (partners[].field); copy goes ink or white, whichever reads better on it.
+       dark = ink tile and white logo, light = paper tile and colour logo */
+    const fld = col(p.field ?? D.welcome.field ?? THEMES[base].band), onDark = contrast(WHITE, fld) > contrast(INK, fld);
+    Object.assign(T, { bg: fld, ...cols(B.onField[onDark ? 'dark' : 'light']) }, base === 'dark' ? { tile: INK, logo: 'mono' } : { tile: PAPER, logo: 'color' });
+    /* one rhythm: lockup, headline, card, then the date, with three cursors clicking the card */
+    const lb = S.top + 44, h1H = (p.host ? 1 : 2) * hs * 0.92, rowH = pick({ feed: 152, story: 166 }), tileH = pick({ feed: 430, story: 520 });
+    const G = (S.h - S.bot - lb - h1H - tileH - rowH) / 3, tileY = lb + G + h1H + G, rowT = tileY + tileH + G;
+    tiles = [{ id: p.id, x: P + 14, y: tileY, w: W - 28, h: tileH, area: 0.13, main: true }];
+    const [c2 = WHITE, c3 = WHITE] = (D.welcome.cursors ?? []).map(col).filter((c) => c !== T.bg);
+    /* three cursors: the big one clicks inside the card, two follow below it (welcome.cursors, minus the field colour) */
+    html += cursor(WHITE, 7, 0, 0).replace('class="cur ', 'id="click" class="cur ').replace('class="cur"', 'id="click" class="cur"') + cursor(c2, 6, S.w - P - 90, rowT) + cursor(c3, 5, S.w - P - 230, rowT + 8);
+    html += `<div class="blk" data-rg="1" style="left:${P}px;top:${S.top}px">${mark(32)}</div>` +
+      `<div class="blk" data-rg="1" style="left:${P}px;top:${lb + G}px"><h1 class="t" style="font-size:${hs}px;white-space:normal;max-width:${p.host ? 6 : 6.4}em;line-height:.92">${esc(h)}</h1></div>` +
+      `<div class="abs" data-rg="1" style="position:absolute;left:0;width:1px;top:${tileY}px;height:${tileH}px"></div>` +
+      `<div class="blk" style="left:${P}px;top:${rowT}px;gap:10px" data-even="1" data-rg="1"><p class="big t" style="font-size:${pick({ feed: 50, story: 56 })}px;letter-spacing:-.03em">${esc(E.dates)}</p>${facts(pick({ feed: 34, story: 38 }), [E.what, E.url])}</div>`;
+  } else if (g === 'wall') {
+    /* the host on one wide tile (if there is one), the rest on equal tiles in 2 columns. Up to 3 rows keep the full
+       tile height; more rows (up to 5, so 10 partners) shrink the tiles to keep the date clear of the bottom margin. */
+    const host = D.partners.find((x) => x.host), rest = D.partners.filter((x) => !x.host), nR = Math.ceil(rest.length / 2);
+    if (nR > 5) throw new Error(`${rest.length} partners besides the host; the wall holds 10`);
+    const hy = pick({ feed: 420, story: 690 }), hh = host ? pick({ feed: 190, story: 230 }) : 0, gap = 16, tw = (W - gap) / 2, y1 = hy + (host ? hh + gap : 0);
+    const th = Math.min(pick({ feed: 165, story: 146 }), Math.floor((S.h - S.safeBot - pick({ feed: 34, story: 38 }) * 2.6 - 64 - y1 + gap) / Math.max(nR, 1) - gap)); // 2.6em: date row, URL line and the gap between
+    if (host) tiles.push({ id: host.id, x: P, y: hy, w: W, h: hh, area: 0.22 });
+    rest.forEach((p, k) => tiles.push({ id: p.id, x: P + (k % 2) * (tw + gap), y: y1 + Math.floor(k / 2) * (th + gap), w: tw, h: th, area: 0.24 }));
+    html = top(mark(32) + `<h1 class="t" style="font-size:${pick({ feed: 150, story: 164 })}px;margin-top:${pick({ feed: 64, story: 80 })}px">${esc(D.wall.h)}</h1>` +
+      (host ? `<p class="facts t" style="position:absolute;top:${hy - S.top - pick({ feed: 58, story: 64 })}px;font-size:${pick({ feed: 36, story: 40 })}px">${esc(D.wall.host)}</p>` : '')) +
+      `<div class="blk" style="left:${P}px;top:${y1 + nR * (th + gap) - gap + 64}px">${facts(pick({ feed: 34, story: 38 }), [E.dates, E.what, E.url])}</div>`;
+  } else if (g === 'badge') {
+    const p = D.partners.find((x) => x.id === Q.get('id')); if (!p) throw new Error(`unknown partner "${Q.get('id')}"`);
+    /* hero art, lockup row and date on one rhythm, centred */
+    const artIm = new Image(); artIm.src = B.art; await artIm.decode();
+    const gh = 440, gw = gh * artIm.naturalWidth / artIm.naturalHeight, rowH = 240, dH = 88, G = (S.h - S.top - S.bot - gh - rowH - dH) / 2;
+    art = [(S.w - gw) / 2, S.top, gw]; art.center = true; art.rg = true;
+    html = `<div class="blk" data-rg="1" style="left:${P}px;right:${P}px;top:${S.top + gh + G}px;height:${rowH}px;flex-direction:row;align-items:center;justify-content:center;gap:34px">
+      <div class="blk" style="position:static">${lockup(86, 46)}</div><p class="x t" style="font-size:76px">×</p><div id="badgeLogo" style="width:420px;height:200px;display:grid;place-items:center"></div></div>
+      <div class="blk" data-rg="1" style="left:0;right:0;top:${S.top + gh + G + rowH + G}px;align-items:center">${facts(36, [E.dates, E.what, E.url], 0, true)}</div>`;
+    tiles = [{ id: p.id, el: "badgeLogo", w: 420, h: 200, ink: 12400, bare: true }];
+  } else throw new Error(`unknown graphic "${g}"`);
+
+  for (const [k, v] of Object.entries(T)) f.style.setProperty('--' + k, v);
+  for (const [fg, bg, what] of [[T.text, T.bg, 'text on background'], [T.muted, T.bg, 'muted text'], [T.bandText, T.band, 'band text'], [T.tagText, T.tag, 'tag text']])
+    if (contrast(fg, bg) < 4.5) report.problems.push(`${what} contrast is ${contrast(fg, bg).toFixed(1)}:1, under 4.5:1`);
+
+  f.innerHTML = (art ? `<div class="art"${art.rg ? ' data-rg="1"' : ''}></div>` : '') +
+    tiles.filter((t) => !t.el).map((t, k) => `<div class="tile" data-k="${k}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px"></div>`).join('') + html;
+
+  await document.fonts.ready;
+  { const fp = fontProblem(); if (fp) report.problems.push(fp); }
+
+  /* Fit: a few names are wide; shrink them to the frame, never below 80%. */
+  for (const el of f.querySelectorAll('.fit')) { const max = S.w - 2 * P; let px = parseFloat(el.style.fontSize), k = 0; while (el.getBoundingClientRect().width > max && k++ < 30) { px *= 0.98; el.style.fontSize = px + 'px'; } }
+
+  /* Logos: drawn large from the SVG, trimmed to their ink, then sized to the same ink area so wordmarks and marks read equal. */
+  const loadLogo = async (id, set) => {
+    const src = D.partners.find((p) => p.id === id).file.replace('{set}', set), txt = await (await fetch(src)).text();
+    const doc = new DOMParser().parseFromString(txt, 'image/svg+xml'), svg = doc.documentElement, vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    const vw = vb[2] || parseFloat(svg.getAttribute('width')), vh = vb[3] || parseFloat(svg.getAttribute('height'));
+    if (set === 'mono') { svg.setAttribute('color', WHITE); svg.style.color = WHITE; svg.querySelectorAll('[fill="#000000"]').forEach((n) => n.setAttribute('fill', 'currentColor')); } // mono = every plain black fill in currentColor, white
+    svg.setAttribute('width', 2000); svg.setAttribute('height', Math.round(2000 * vh / vw)); if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+    const im = new Image(); im.src = url; await im.decode();
+    const Wd = 2000, H = Math.round(Wd * vh / vw), c = document.createElement('canvas'); c.width = Wd; c.height = H;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0, Wd, H); const d = x.getImageData(0, 0, Wd, H).data; let L = Wd, Tp = H, R = 0, B = 0;
+    for (let k = 3; k < d.length; k += 4) if (d[k] > 20) { const n = (k - 3) / 4, X = n % Wd, Y = (n / Wd) | 0; if (X < L) L = X; if (X > R) R = X; if (Y < Tp) Tp = Y; if (Y > B) B = Y; }
+    if (R <= L) throw new Error('empty');
+    const o = document.createElement('canvas'); o.width = R - L + 1; o.height = B - Tp + 1; o.getContext('2d').drawImage(c, L, Tp, o.width, o.height, 0, 0, o.width, o.height);
+    return o;
+  };
+  const weights = Object.fromEntries(D.partners.map((p) => [p.id, p.scale?.card ?? 1])); // partners[].scale.card: area balance per logo
+  for (const [k, t] of tiles.entries()) {
+    const host = t.el ? f.querySelector('#' + t.el) : f.querySelector(`.tile[data-k="${k}"]`);
+    try {
+      const o = await loadLogo(t.id, t.bare ? (T.logo === 'color' ? 'mono' : 'color') : T.logo), r = o.width / o.height;
+      /* t.ink: size by ink (opaque pixels) instead of box area, so thin and bold marks carry the same weight */
+      const fill = t.ink ? (() => { const d = o.getContext('2d').getImageData(0, 0, o.width, o.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n / (o.width * o.height); })() : 1;
+      const A = t.ink ? t.ink / fill : t.w * t.h * t.area * (weights[t.id] ?? 1);
+      let w = Math.sqrt(A * r), h = w / r; const mw = t.w * (t.bare ? 1 : t.main ? 0.74 : 0.74), mh = t.h * (t.bare ? 1 : 0.5); const s = Math.min(1, mw / w, mh / h); w *= s; h *= s;
+      o.style.width = w + 'px'; o.style.height = h + 'px'; o.setAttribute('role', 'img'); o.setAttribute('aria-label', D.partners.find((p) => p.id === t.id)?.name ?? t.id);
+      host.append(o);
+      /* welcome: the big cursor sits 24px under the logo's lower-right corner, kept inside the card */
+      const ck = f.querySelector('#click'); if (ck && t.main) { const F2 = f.getBoundingClientRect(), lr = o.getBoundingClientRect(), u = 7;
+        ck.style.left = Math.min(lr.right - F2.left - 24, t.x + t.w - 60 - CW * u) + 'px'; ck.style.top = Math.min(lr.bottom - F2.top + 40, t.y + t.h - 24 - CH * u) + 'px'; }
+    } catch (e) { report.problems.push(`logo ${t.id} ${e.message === 'empty' ? 'is empty' : 'did not load'}`); }
+  }
+
+  /* Art: the hero art (brand.art). Its pixels are kept so text can be tested against them. */
+  const artEl = f.querySelector('.art'), GAP = S.w * 0.025;
+  let img = null, artHit = () => 0;
+  const place = (wd) => { const ht = wd / (img.naturalWidth / img.naturalHeight); const st = { top: art[1] + 'px', width: wd + 'px', height: ht + 'px', backgroundImage: `url("${B.art}")` };
+    if (art.center) st.left = (S.w - wd) / 2 + 'px'; else st.right = art[0] + 'px'; Object.assign(artEl.style, st); };
+  const measure = () => {
+    const box = artEl.getBoundingClientRect(), cv = document.createElement('canvas'); cv.width = box.width; cv.height = box.height;
+    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, box.width, box.height);
+    artHit = (t) => { const r = { left: t.left - GAP, top: t.top - GAP, right: t.right + GAP, bottom: t.bottom + GAP }, L = Math.max(r.left, box.left), Tq = Math.max(r.top, box.top), R = Math.min(r.right, box.right), B = Math.min(r.bottom, box.bottom); if (R - L < 1 || B - Tq < 1) return 0;
+      const d = x.getImageData(L - box.left, Tq - box.top, R - L, B - Tq).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n / ((r.right - r.left) * (r.bottom - r.top)); };
+  };
+  if (artEl) { try { img = new Image(); img.src = B.art; await img.decode(); place(art[2]); measure(); } catch { img = null; report.problems.push('art did not load'); } }
+  const texts = [...f.querySelectorAll('.t')], logos = [...f.querySelectorAll('canvas[role=img]')];
+  if (img) {
+    const pad = (r, k) => ({ left: r.left - k, top: r.top - k, right: r.right + k, bottom: r.bottom + k });
+    const hits = () => texts.some((el) => artHit(el.getBoundingClientRect()) > 0.004) || logos.some((el) => artHit(pad(el.getBoundingClientRect(), 40)) > 0);
+    for (let k = 0.96; hits() && k > 0.69; k -= 0.02) { place(art[2] * k); measure(); }
+    if (hits()) report.problems.push('the art would have to shrink below 70% to clear the text and logos');
+  }
+
+  /* Badge: centre the lockup row on what is visible (plate skew included) */
+  if (g === 'badge') { const row = f.querySelector('[data-rg]:not(.art)'), F1 = f.getBoundingClientRect(); let L1 = 1e9, R1 = -1e9;
+    for (const el of row.querySelectorAll('h1, .band, .x, #badgeLogo')) { const r = el.getBoundingClientRect(), o = el.matches('.band') ? 0.125 * r.height : 0; L1 = Math.min(L1, r.left - o); R1 = Math.max(R1, r.right + o); }
+    /* a row wider than the frame minus 72px a side (long names, a wide logo) scales down to fit */
+    const k = Math.min(1, (S.w - 144) / (R1 - L1)); row.style.transform = `translateX(${(S.w - (R1 - F1.left) - (L1 - F1.left)) / 2}px)${k < 1 ? ` scale(${k.toFixed(4)})` : ''}`; }
+  /* Checks: every text box inside the safe area and clear of the art, big enough for a phone, no [brackets]. */
+  const F = f.getBoundingClientRect(), sx = S.w * 0.03;
+  for (const el of texts) {
+    const r = el.getBoundingClientRect(), name = (el.className.replace(/\bt\b|\bfit\b/g, '').trim() || el.tagName.toLowerCase()) + ` "${el.textContent.slice(0, 24)}"`, px = parseFloat(getComputedStyle(el).fontSize);
+    if (r.left < F.left + sx - 1 - (el.matches('.tag,.bar,.band') ? px * 0.6 : 0) || r.right > F.right - sx || r.top < F.top + S.safeTop || r.bottom > F.bottom - S.safeBot) report.problems.push(`${name} is outside the safe area`);
+    if (px < 22) report.problems.push(`${name} text is ${px}px, under 22px`);
+    if (artHit(r) > 0.004) report.problems.push(`${name} sits on the art`);
+  }
+  /* Tiles must not run off the frame or under the copy. */
+  for (const el of f.querySelectorAll('.tile')) { const r = el.getBoundingClientRect(); if (r.left < F.left + sx - 20 || r.right > F.right - sx + 20 || r.bottom > F.bottom - S.safeBot) report.problems.push('a tile is outside the safe area');
+    for (const t of texts) { const q = t.getBoundingClientRect(); if (q.left < r.right && q.right > r.left && q.top < r.bottom + 8 && q.bottom > r.top - 8) report.problems.push(`text "${t.textContent.slice(0, 20)}" touches a tile`); } }
+  if (/\[[^\]]*\]/.test(f.textContent)) report.problems.push('a [bracket] is still unfilled');
+  report.ok = report.problems.length === 0;
+} catch (e) { report.problems.push(String(e.message ?? e)); }
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

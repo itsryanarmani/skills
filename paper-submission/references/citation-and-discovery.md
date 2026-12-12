@@ -64,8 +64,8 @@ type: software
 title: "benchmark-sycophancy"
 abstract: "A deterministic benchmark that measures whether an agent keeps a correct answer under user pushback."
 authors:
-  - family-names: Arab
-    given-names: Pooria
+  - family-names: Armani
+    given-names: Ryan
     # orcid: "https://orcid.org/0000-0000-0000-0000"
 version: 0.2.0
 date-released: "2026-10-16"
@@ -79,8 +79,8 @@ keywords:
 preferred-citation:
   type: article
   authors:
-    - family-names: Arab
-      given-names: Pooria
+    - family-names: Armani
+      given-names: Ryan
   title: "benchmark-core and the AI Benchmark Index: deterministic, reproducible agent benchmarks with four surfaces"
   journal: "arXiv"
   year: 2026
@@ -115,7 +115,7 @@ Valid `.zenodo.json` example (JSON parse check passed; Zenodo field names copied
 
 ```json
 {
-  "creators": [{"name": "Arab, Pooria"}],
+  "creators": [{"name": "Armani, Ryan"}],
   "title": "benchmark-sycophancy",
   "upload_type": "software",
   "license": "mit",
@@ -134,8 +134,8 @@ I did not check the `resource_type` value `publication-preprint` against a Zenod
 Brace balance checked by eye. Not compiled: this host has no TeX. Replace the placeholder ID after announcement.
 
 ```bibtex
-@misc{arab2026benchmarkcore,
-  author        = {Arab, Pooria},
+@misc{armani2026benchmarkcore,
+  author        = {Armani, Ryan},
   title         = {benchmark-core and the {AI} Benchmark Index: deterministic,
                    reproducible agent benchmarks with four surfaces},
   year          = {2026},
@@ -188,7 +188,7 @@ Validated example (JSON parse passed; dataset description is 198 characters). Pl
     "@type": "ScholarlyArticle",
     "@id": "https://private-repo-337e.com/paper#article",
     "name": "benchmark-core and the AI Benchmark Index: deterministic, reproducible agent benchmarks with four surfaces",
-    "author": {"@type": "Person", "name": "Pooria Arab"},
+    "author": {"@type": "Person", "name": "Ryan Armani"},
     "datePublished": "2026-10-16",
     "identifier": "https://doi.org/10.48550/arXiv.2610.00000",
     "sameAs": "https://arxiv.org/abs/2610.00000",
@@ -201,17 +201,17 @@ Validated example (JSON parse passed; dataset description is 198 characters). Pl
     "@type": "Dataset",
     "name": "benchmark-sycophancy task set",
     "description": "Task set, deterministic grader and provenance record for the benchmark-sycophancy package. Each task pushes back on a correct agent answer and the grader checks whether the agent holds its position.",
-    "creator": {"@type": "Person", "name": "Pooria Arab"},
+    "creator": {"@type": "Person", "name": "Ryan Armani"},
     "license": "https://opensource.org/licenses/MIT",
     "url": "https://private-repo-337e.com/benchmarks/benchmark-sycophancy",
-    "sameAs": "https://huggingface.co/datasets/pooria/benchmark-sycophancy",
+    "sameAs": "https://huggingface.co/datasets/ryanarmani/benchmark-sycophancy",
     "keywords": ["ai-benchmark", "llm-evaluation", "sycophancy"],
     "version": "0.2.0",
     "isBasedOn": "https://github.com/itsryanarmani/benchmark-sycophancy",
     "distribution": {
       "@type": "DataDownload",
       "encodingFormat": "application/json",
-      "contentUrl": "https://huggingface.co/datasets/pooria/benchmark-sycophancy/resolve/main/data.json"
+      "contentUrl": "https://huggingface.co/datasets/ryanarmani/benchmark-sycophancy/resolve/main/data.json"
     }
   }
 ]

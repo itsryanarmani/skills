@@ -92,7 +92,7 @@ YouTube is 2560×1440. Only the centred **1546×423 safe area** shows on a phone
 
 **One card, edge to edge:** manila stock, the top-left corner of the full 2560px canvas clipped at **200px**, and the 80-column ruler running along the top of the safe area at y=560 in Courier Prime **22px** `#665834`. At 1546px wide, one column is **19.3px**.
 
-**Centred in the safe area:** the name `POORIA ARAB` in Archivo 700 uppercase at **96px**, baseline y=740, with a `#b8301a` punched row directly under it **spanning the name's width exactly** — rectangles 19.3px wide (one column) and 26px tall, gapped 6px, at y=790.
+**Centred in the safe area:** the name `RYAN ARMANI` in Archivo 700 uppercase at **96px**, baseline y=740, with a `#b8301a` punched row directly under it **spanning the name's width exactly** — rectangles 19.3px wide (one column) and 26px tall, gapped 6px, at y=790.
 
 **Nothing else on the card.** Outside the safe area the stock, halftone and lattice continue to 2560×1440 and carry nothing.
 

@@ -146,7 +146,7 @@ margin *is* the direction.
 
 ## 3. X / Twitter avatar
 
-Flat `#1a1a19` square. `Pooria Arab` in Source Sans 3 400 at 11% of the square height,
+Flat `#1a1a19` square. `Ryan Armani` in Source Sans 3 400 at 11% of the square height,
 in `#e8e7e1`, on the lower left with a 20% margin from the left and bottom edges. A `1px
 #ddd9cd` hairline sits above it at 34% of the square's width. No face, no logo, no ring.
 

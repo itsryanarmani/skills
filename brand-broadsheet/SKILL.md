@@ -92,7 +92,7 @@ sentence that makes it, not in a link at the end.
 
 ## 2. Landing page
 
-The masthead is the hero: `POORIA ARAB` in Libre Baskerville 700 small caps at 28px with
+The masthead is the hero: `RYAN ARMANI` in Libre Baskerville 700 small caps at 28px with
 `0.14em` tracking, flush left, then a full-width `0.5px #14120e` rule 16px below. No
 image above the fold.
 
@@ -145,7 +145,7 @@ platform already shows them.
 
 1200×630, read in feed at roughly 400×210. Nothing under 28px survives.
 
-Newsprint field with the halftone at 60% strength. Masthead `POORIA ARAB` top-left at
+Newsprint field with the halftone at 60% strength. Masthead `RYAN ARMANI` top-left at
 24px small caps, `0.14em` tracking, 64px from the left and top. A full-width `0.5px`
 rule beneath it. Then the headline at **56px** Libre Baskerville 700, sentence case,
 held to a 62-character measure, maximum 12 words over three lines. Dateline bottom-left
@@ -192,7 +192,7 @@ wide a second column cannot hold 60 characters at a readable size, so the carous
 **one column** and keeps the column rules as the decoration instead. Do not fake two
 columns on a phone.
 
-**Cover slide.** Masthead `POORIA ARAB` 28px small caps top-left. Full-measure `0.5px`
+**Cover slide.** Masthead `RYAN ARMANI` 28px small caps top-left. Full-measure `0.5px`
 rule under it. Kicker in `#8c1d13` small caps at 30px. Headline in Libre Baskerville 700
 at **96px**, leading 1.06, sentence case, flush left, maximum 9 words over three lines.
 Dateline bottom-left, IBM Plex Mono 22px. No image.

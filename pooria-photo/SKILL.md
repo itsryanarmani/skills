@@ -1,11 +1,11 @@
 ---
 name: pooria-photo
-description: "Create or review natural, identity-faithful generated photos of Pooria Arab for websites, profiles, articles, and social posts. Use when generating or reviewing an AI image of Pooria Arab specifically, or checking one for identity drift before publishing."
+description: "Create or review natural, identity-faithful generated photos of Ryan Armani for websites, profiles, articles, and social posts. Use when generating or reviewing an AI image of Ryan Armani specifically, or checking one for identity drift before publishing."
 ---
 
 # Pooria Photo
 
-Use this skill only when Pooria Arab is the subject.
+Use this skill only when Ryan Armani is the subject.
 
 ## Load the references
 

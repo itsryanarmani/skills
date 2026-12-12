@@ -86,7 +86,7 @@ Re-map the duotone at higher contrast for the small export: push the highlight t
 
 YouTube is 2560×1440. Only the centred **1546×423 safe area** shows on a phone.
 
-**Inside the safe area:** one horizontal dimension line spanning the full 1546px, arrowheads at both ends, with the current project name in the gap at its midpoint — uppercase, Roboto Mono 500, **34px**, `#4fd4ee`. Directly below it, at y=820, a three-line title block: `POORIA ARAB / REV 04 / AUG 2026`, Barlow Condensed 500, **18px**, `#8db4d6`, left-aligned at x=587.
+**Inside the safe area:** one horizontal dimension line spanning the full 1546px, arrowheads at both ends, with the current project name in the gap at its midpoint — uppercase, Roboto Mono 500, **34px**, `#4fd4ee`. Directly below it, at y=820, a three-line title block: `RYAN ARMANI / REV 04 / AUG 2026`, Barlow Condensed 500, **18px**, `#8db4d6`, left-aligned at x=587.
 
 **No photo. No logo.** Outside the safe area the 96px grid runs to the full 2560×1440 and carries the corner ticks. Those ticks are the decoration, and they are only ever seen on desktop.
 
@@ -128,7 +128,7 @@ Headline uppercase Barlow Condensed 600 at 58px, max 9 words. Body, if any, Barl
 
 **Interior slide.** Same ground, same grid, same ticks. The subject sits in the upper two-thirds. **One callout leader** with a 45-degree elbow points at the thing being explained, ending in a label of **max 4 words** in Roboto Mono 500 at 24px, `#4fd4ee`. Body under it: Barlow 400 at 34px, `#dceaf7`, **max 5 lines of 44 characters**. The sheet number increments in the title block. The slide belongs to the cover because the grid, ticks and title block are pixel-identical across all seven.
 
-**End card.** The title block grows to fill the sheet: `POORIA ARAB / private-repo-4a88 / REV 04 / SHT 7 OF 7`, uppercase Barlow Condensed 600 at 44px, with a dimension line above it spanning the block's width. The ask is one line of Barlow 400 at 30px in `#8db4d6`. Blueprint does not shout the ask; it files it.
+**End card.** The title block grows to fill the sheet: `RYAN ARMANI / private-repo-4a88 / REV 04 / SHT 7 OF 7`, uppercase Barlow Condensed 600 at 44px, with a dimension line above it spanning the block's width. The ask is one line of Barlow 400 at 30px in `#8db4d6`. Blueprint does not shout the ask; it files it.
 
 **Swipe cue.** A dimension line runs off the right edge. It starts at x=940, its left arrowhead is drawn, and the rule is clipped by the frame at x=1080 with **no right arrowhead** — an unterminated measurement, which any reader of a drawing understands as "continues on the next sheet".
 
@@ -175,7 +175,7 @@ No photo on the podcast cover. The duotone face survives 400px and does not surv
 
 16:9, read from the back of a room. **Every slide is a drafting sheet.**
 
-- **Title slide.** Headline uppercase Barlow Condensed 600 at **140px** on a 1920×1080 artboard, left at 160px, with one dimension line under it measuring its width. Title block bottom-left: `POORIA ARAB / REV 1 / SHT 1 OF 24`.
+- **Title slide.** Headline uppercase Barlow Condensed 600 at **140px** on a 1920×1080 artboard, left at 160px, with one dimension line under it measuring its width. Title block bottom-left: `RYAN ARMANI / REV 1 / SHT 1 OF 24`.
 - **Section divider.** The section name at 180px uppercase, alone, with corner ticks and the sheet number. No dimension line — the divider measures nothing.
 - **Data slide.** The chart or diagram occupies the right 60%. Body copy sits in **a single left column, never more than 40% of the slide width**. Exactly one dimension line per slide, and it measures a real quantity from the content — never decoration.
 - **Slides with a lot of words:** the left column caps at **50 words**, Barlow 400 at 34px, and the right 60% must then hold the drawing that the words describe. A slide with words and no drawing is not a blueprint slide; make it two slides or change direction.

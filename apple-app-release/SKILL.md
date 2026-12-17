@@ -71,6 +71,7 @@ A newer runtime might support fewer device types than another installed runtime.
 ## Prepare truthful assets
 
 Use [app-screenshots](../app-screenshots/SKILL.md) for framing and composition.
+Use [ios-store-localization](../ios-store-localization/SKILL.md) for store text and screenshots in every storefront.
 Capture actual app UI from the candidate under test.
 Keep raw captures and record each finished asset's source capture.
 Check [Apple's required screenshot sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
@@ -116,6 +117,7 @@ Do not treat internal availability as public App Review approval.
 
 ## Complete the browser release
 
+Use [new-ios-app](../new-ios-app/SKILL.md) for the ordered checklist of a new app, from the name search to the checks after approval.
 Use [the App Store Connect field map](https://github.com/itsryanarmani/scripts/blob/main/apple-app-store-connect.md).
 Use [the release recovery lessons](https://github.com/itsryanarmani/scripts/blob/main/apple-release-lessons.md).
 Keep completed manifests and actual contacts in private storage.

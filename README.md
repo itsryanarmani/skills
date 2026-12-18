@@ -304,6 +304,17 @@ Start with the router. It names the stage and the order. Cut and pace finish bef
 | [talking-head-emotion](talking-head-emotion/SKILL.md) | Change the feel of the real take. Writes `recommended_rate` and does not change the overall speed. |
 | [talking-head-graphics](talking-head-graphics/SKILL.md) | B-roll and titles on the locked picture. |
 
+## Trading desk
+
+Start with the router. It sets the order: regime, structure, five-gate check, then a staged ticket and a journal entry.
+
+| Skill | Job |
+| --- | --- |
+| [trading-desk](trading-desk/SKILL.md) | Front door. Order of steps, shared risk rules, ticket format, and post-mortem log. |
+| [trading-regime](trading-regime/SKILL.md) | VIX term structure, SKEW, BTC DVOL, and a cross-asset scan with trend, realized and implied volatility. |
+| [trading-structure](trading-structure/SKILL.md) | Pick a defined-risk structure for the regime and view. |
+| [trading-pretrade-gate](trading-pretrade-gate/SKILL.md) | Check the exact ticket against five gates before staging. |
+
 ## Install
 
 Via the [skills CLI](https://skills.sh). Skills live in this monorepo, so paths are `itsryanarmani/skills/<skill>`.

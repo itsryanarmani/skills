@@ -37,7 +37,7 @@ def earnings_date(tk, override):
     try:
         with contextlib.redirect_stderr(io.StringIO()):  # ETFs have no calendar
             dates = (tk.calendar or {}).get("Earnings Date") or []
-        return str(dates[0]) if dates else None
+        return str(dates[0])[:10] if dates else None
     except Exception:
         return None
 
@@ -55,6 +55,8 @@ def main():
     ap.add_argument("--regime", help="JSON from trading-regime/scripts/regime.py")
     ap.add_argument("--earnings", help="YYYY-MM-DD; overrides the Yahoo calendar")
     ap.add_argument("--rate", type=float, default=0.04)
+    ap.add_argument("--no-earnings", action="store_true", help="the underlying has no earnings (ETF, index)")
+    ap.add_argument("--buying-power", type=float, help="cash or buying power available without new margin borrowing")
     a = ap.parse_args()
     k = {n: getattr(a, n) for n in ("short_put", "long_put", "short_call", "long_call")}
     s = a.structure
@@ -117,11 +119,17 @@ def main():
                      **{"pass": (not credit) or (iv is not None and bool(iv > rv20))})
     g["3_liquidity"] = dict(**{"pass": all(l["liquid"] for l in legs)})
     earn = earnings_date(tk, a.earnings)
-    before = bool(earn) and dt.date.today() <= dt.date.fromisoformat(earn) <= expiry
-    g["4_catalysts"] = dict(earnings=earn, earnings_before_expiry=before, **{"pass": not before},
-                           note="check macro dates and wash or superficial-loss rules by hand")
-    g["5_sizing"] = dict(max_loss=round(loss, 2), cap=a.max_loss_cap, **{"pass": 0 < loss <= a.max_loss_cap},
-                        note="buying power must cover max loss without new margin borrowing")
+    try:
+        before = bool(earn) and dt.date.today() <= dt.date.fromisoformat(earn[:10]) <= expiry
+        earn_ok = bool(earn) or a.no_earnings
+    except ValueError:
+        before, earn_ok = False, False
+    g["4_catalysts"] = dict(earnings=earn, earnings_before_expiry=before, **{"pass": earn_ok and not before},
+                           note="fails when the earnings date is unknown unless --no-earnings (ETF or index); check macro dates and wash or superficial-loss rules by hand")
+    bp_ok = a.buying_power is not None and loss <= a.buying_power
+    g["5_sizing"] = dict(max_loss=round(loss, 2), cap=a.max_loss_cap, buying_power=a.buying_power,
+                        **{"pass": 0 < loss <= a.max_loss_cap and bp_ok},
+                        note="fails without --buying-power; pass only cash available without new margin borrowing")
     out = dict(ticker=a.ticker, spot=round(spot, 2), expiry=a.expiry, dte=dte, structure=s,
                contracts=a.contracts, legs=legs, max_gain=round(gain, 2), max_loss=round(loss, 2))
     out["net_credit" if credit else "net_debit"] = round(abs(net), 2)

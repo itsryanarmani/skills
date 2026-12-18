@@ -26,13 +26,21 @@ def attempt(fn, key, out):
 
 
 def cboe_block():
-    vix, v3m = cboe("VIX"), cboe("VIX3M")
-    year = sorted(c for _, c in vix[-252:])
-    ratio = vix[-1][1] / v3m[-1][1]
-    return dict(as_of=vix[-1][0], vix=vix[-1][1], vix3m=v3m[-1][1], vix_vix3m=round(ratio, 3),
-                term_structure="contango" if ratio < 1 else "backwardation",
-                vix_1y_percentile=round(sum(c <= vix[-1][1] for c in year) / len(year), 2),
-                skew=cboe("SKEW")[-1][1])
+    out = {}
+    try:
+        vix, v3m = cboe("VIX"), cboe("VIX3M")
+        year = sorted(c for _, c in vix[-252:])
+        ratio = vix[-1][1] / v3m[-1][1]
+        out.update(as_of=vix[-1][0], vix=vix[-1][1], vix3m=v3m[-1][1], vix_vix3m=round(ratio, 3),
+                   term_structure="contango" if ratio < 1 else "backwardation",
+                   vix_1y_percentile=round(sum(c <= vix[-1][1] for c in year) / len(year), 2))
+    except Exception as e:
+        out["cboe_error"] = str(e)
+    try:
+        out["skew"] = cboe("SKEW")[-1][1]
+    except Exception as e:
+        out["skew_error"] = str(e)
+    return out
 
 
 def dvol_block():
@@ -75,8 +83,8 @@ def asset(sym, dte):
 
 
 def label(v):
-    if "vix_vix3m" not in v:
-        return "unknown"
+    if "vix_vix3m" not in v or "btc_dvol" not in v:
+        return "unknown"  # a missing core input or crypto filter fails closed
     pct = v["vix_1y_percentile"]
     if v["term_structure"] == "backwardation" or pct >= 0.9:
         return "risk-off"
@@ -89,7 +97,7 @@ def main():
     ap.add_argument("--dte", type=int, default=45)
     a = ap.parse_args()
     vol = {}
-    attempt(cboe_block, "cboe_error", vol)
+    vol.update(cboe_block())
     attempt(dvol_block, "deribit_error", vol)
     vol["regime"] = label(vol)
     assets = []

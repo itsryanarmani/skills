@@ -15,7 +15,7 @@ strikes to [trading-pretrade-gate](../trading-pretrade-gate/SKILL.md).
 | Calm, IV above RV20 or IV rank 30 or higher | Neutral to bullish | Put credit spread, or cash-secured put if assignment is acceptable and the notional fits the cap |
 | Calm, IV above RV20 or IV rank 30 or higher | Neutral, range-bound | Iron condor |
 | Calm or caution, IV below RV20 | Directional | Call debit spread (bullish) or put debit spread (bearish) |
-| IV cheap in the front month, event later | Expect a move after the front expiry | Calendar spread |
+| IV cheap in the front month, event later | Expect a move after the front expiry | Calendar spread (gate it by hand; the script does not price calendars) |
 | Risk-off or unknown | Any | No new short premium. Hold, hedge, or wait. |
 
 Cash-secured puts and covered positions need the full cash or shares. When
@@ -23,7 +23,7 @@ the cash-secured notional would exceed the max-loss cap, use a spread.
 
 Non-options routes belong here too: a cash ETF position in gold, silver,
 bonds, or a crypto ETF has max loss equal to the amount invested, so it fits
-the cap directly. Size it the same way.
+the cap directly. Check it by hand against the five gates.
 
 ## Defaults for short premium
 

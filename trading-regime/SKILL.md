@@ -18,8 +18,8 @@ python3 trading-regime/scripts/regime.py > regime.json
 
 Sources, all free and public: Cboe daily history CSVs for VIX, VIX3M, and
 SKEW; the Deribit public API for BTC DVOL; Yahoo Finance via `yfinance` for
-prices and option chains. A failed fetch is written as an error key and the
-regime becomes "unknown". Treat "unknown" as no trade until it is fixed.
+prices and option chains. If VIX, VIX3M, or BTC DVOL fails to load, the
+regime becomes "unknown". A SKEW failure is recorded but does not change it. Treat "unknown" as no trade until it is fixed.
 
 ## Read the volatility block
 

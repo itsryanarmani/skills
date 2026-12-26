@@ -10,6 +10,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT; verdict="${1:-$work/verdict.json}"
 [[ "$verdict" = /* ]] || verdict="$PWD/$verdict"
 cd "$work"
+command -v say >/dev/null || { echo "pace-e2e: needs macOS say on PATH" >&2; exit 2; }
 
 # pauses: 1.2 s hesitation after "show you", 2.0 s sentence end after "new", 2.0 s hold after "time",
 # and a short real word ("and") alone between two 0.7 s pauses: it must survive (F5), not pass for a smack.

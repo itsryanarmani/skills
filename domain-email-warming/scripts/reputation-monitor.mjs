@@ -21,6 +21,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Resolver } from "node:dns/promises";
 import { checkDomain, organizationalDomain } from "./lib/preflight.mjs";
 import { warmupFiles } from "./lib/configs.mjs";
@@ -120,6 +121,6 @@ async function main(argv, deps = {}) {
   return 0;
 }
 
-const invoked = process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname;
+const invoked = Boolean(process.argv[1]) && fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
 if (invoked) main(process.argv.slice(2)).then((c) => process.exit(c), (e) => { console.error(e.message ?? e); process.exit(1); });
 export { main, blocklistStatus, sendingDomains };

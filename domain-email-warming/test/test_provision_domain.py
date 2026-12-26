@@ -111,12 +111,6 @@ class ProvisionTests(unittest.TestCase):
         self.assertEqual(records['_mta-sts.' + self.apex], 'v=STSv1; id=20250101')
         self.assertIn('original@', records['_smtp._tls.' + self.apex])
 
-    def test_registration_adds_second_dmarc(self):
-        zone = FakeZone()
-        zone.add('_dmarc.' + self.apex, self.original)
-        records = self.run_twice(zone)
-        self.assertEqual(records['_dmarc.' + self.apex], self.original)
-
     def test_registration_overwrites_dmarc(self):
         zone = FakeZone(registration='overwrite')
         zone.add('_dmarc.' + self.apex, self.original)

@@ -70,7 +70,7 @@ pitch_in = ex["mean_pitch_hz_before"]
 pitch_out = ex["mean_pitch_hz_after"]
 pitch_bad = mod.mean_pitch("shifted.wav")
 share_up = ex["band_share_db_after"] - ex["band_share_db_before"]
-flat_share = mod.measure("in.mp4")["band_share_db"] - ex["band_share_db_before"]
+flat_share = calm["band_share_db_after"] - calm["band_share_db_before"]
 def rates(path):
     line = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
         "-show_entries", "stream=r_frame_rate,avg_frame_rate", "-of", "csv=p=0", path], text=True).strip()
@@ -79,7 +79,7 @@ src_r, src_avg = rates("in24.mp4")
 out_r, out_avg = rates("sec.mp4")
 sec = json.load(open("sec.pace.json"))
 span = sum(s["end"] - s["start"] for s in sec["sections"])
-mean = sum(s["rate"] * (s["end"] - s["start"]) for s in sec["sections"]) / span if span else 0
+mean = sum((s["end"] - s["start"]) / s["rate"] for s in sec["sections"]) / span if span else 0
 d = ex["duration_s_before"]
 json.dump([{"start": 0, "end": round(d * 0.4, 3), "emotion": "calm"}, {"start": round(d * 0.55, 3), "end": round(d, 3), "emotion": "sad"}], open("gap.json", "w"))
 gap = subprocess.run([sys.executable, sys.argv[1], "in.mp4", "gap.mp4", "--emotion", "excited", "--sections", "gap.json"], capture_output=True, text=True)
@@ -108,7 +108,7 @@ checks = {
     "silent_video_refused": silent.returncode != 0 and "no audio stream" in silent.stderr and not os.path.exists("silent-out.mp4"),
     "sample_peak_at_or_under_minus_1_5": sample <= -1.5 and isinstance(true, float),
     "pace_file_serious_hold_longer_than_excited": serious["hold_s"] > pace["hold_s"],
-    "CONTROL: excited hold is not the longer one": not (pace["hold_s"] > serious["hold_s"]),
+    "CONTROL: raw unnormalized section rates drift duration": abs(sum((s["end"] - s["start"]) / s["recommended_rate"] for s in sec["sections"]) - span) > 0.05,
 }
 verdict = {"checks": checks, "excited": ex, "calm_lufs": calm["lufs_after"], "true_peak_db": true,
            "sample_peak_db": sample, "frame_rate": {"source": src_r, "sections": out_r, "average": out_avg},

@@ -142,7 +142,7 @@ def main():
     except KeyError as err:
         sys.exit(f"unknown emotion: {err.args[0]}")
     spans = [float(s["end"]) - float(s["start"]) for s in sections]
-    mean = sum(r * d for r, d in zip(raw_rates, spans)) / sum(spans)
+    mean = sum(spans) / sum(d / r for r, d in zip(raw_rates, spans))
     rates = [1.0] if len(sections) == 1 else [r / mean for r in raw_rates]
     before, work, pace_sections, parts = measure(args.src), tempfile.mkdtemp(prefix="themo-"), [], []
     try:

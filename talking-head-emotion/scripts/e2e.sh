@@ -173,7 +173,7 @@ class H2(BaseHTTPRequestHandler):
 srv, srv2 = ThreadingHTTPServer(("127.0.0.1", 0), H), ThreadingHTTPServer(("127.0.0.1", 0), H2); port, port2 = srv.server_address[1], srv2.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start(); threading.Thread(target=srv2.serve_forever, daemon=True).start(); base = f"http://127.0.0.1:{port}"
 def run(extra, out="x.mp4", line="1.0-2.2", text=TEXT, src="face.mp4", poll="0", cwd=None):
-    env = os.environ.copy(); env.update(WAVESPEED_API_KEY=KEY, HOME=home); env.pop("THEMO_POLL_S", None) if poll is None else env.__setitem__("THEMO_POLL_S", poll)
+    env = os.environ.copy(); env.update(WAVESPEED_API_KEY=KEY, HOME=home, THEMO_TEST_MODE="1"); env.pop("THEMO_POLL_S", None) if poll is None else env.__setitem__("THEMO_POLL_S", poll)
     return subprocess.run([sys.executable, regen, src, out, "--line", line, "--text", text, "--emotion", "excited",
                            "--voice-id-file", "voice.json", "--api-base", base, *extra], capture_output=True, text=True, env=env, cwd=cwd)
 def mark(): return len(hits)
@@ -240,7 +240,7 @@ wide = run(["--spend", "--i-am-the-speaker", "--cap-usd", "5", "--spend-log", "w
 waste = run(["--spend", "--i-am-the-speaker", "--cap-usd", "0.50", "--spend-log", "waste.jsonl"], "waste.mp4", "0.8-3.8", "x" * 4000); e = mark()
 open("prior.jsonl", "w").write('{"usd": 0.45, "status": "charged"}\n')
 prior = run(["--spend", "--i-am-the-speaker", "--cap-usd", "0.50", "--spend-log", "prior.jsonl"]); f = mark(); bad_ok = True
-for body in ('{"usd": NaN}\n', '{"usd": -100}\n', '{}\n', 'nope\n'):
+for body in ('{"usd": NaN}\n', '{"usd": -100}\n', '{}\n', 'nope\n', '{"id": "dup", "usd": 0.1}\n{"id": "dup", "usd": 0.1}\n', '{"id": "ghost", "status": "charged"}\n'):
     open("bad.jsonl", "w").write(body); bad_ok = bad_ok and run(pay + ["--spend-log", "bad.jsonl"]).returncode == 2
 g = mark(); open("held.jsonl", "w").write('{"model": "minimax/speech-2.6-hd", "usd": 0.49, "status": "reserved"}\n')
 held = run(["--spend", "--i-am-the-speaker", "--cap-usd", "0.50", "--spend-log", "held.jsonl"]); h = mark(); st["fail_lip"] = True
@@ -254,7 +254,7 @@ os.makedirs(os.path.dirname(logp), exist_ok=True); open(logp, "w").write('{"usd"
 p1080 = run(pay + ["--spend-log", "p1080.jsonl"], "out1080.mp4", src="p1080.mp4"); p720 = run(pay + ["--spend-log", "p720.jsonl"], "out720.mp4", src="p720.mp4")
 a65 = mark(); ok65 = run(pay + ["--spend-log", "ok65.jsonl"], "ok65.mp4", "0.4-6.4", "x" * 65); b65 = mark()
 open("ro.jsonl", "w").close(); os.chmod("ro.jsonl", 0o400); aro = mark(); ro = run(pay + ["--spend-log", "ro.jsonl"]); bro = mark()
-open("go.txt", "w").write("0"); renv = os.environ.copy(); renv["THEMO_RACE_S"] = "0.4"; renv["HOME"] = home
+open("go.txt", "w").write("0"); renv = os.environ.copy(); renv["THEMO_TEST_MODE"] = "1"; renv["THEMO_RACE_S"] = "0.4"; renv["HOME"] = home
 rcode = "import importlib.util,sys,time; s=importlib.util.spec_from_file_location('r',sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)\nwhile open(sys.argv[5]).read().strip()!='1': time.sleep(0.01)\nm.reserve(sys.argv[2],'m',float(sys.argv[3]),float(sys.argv[4]),'m')"
 rps = [subprocess.Popen([sys.executable, "-c", rcode, regen, "race.jsonl", "0.20", "0.30", "go.txt"], env=renv, stderr=subprocess.DEVNULL) for _ in range(2)]
 time.sleep(0.5); open("go.txt", "w").write("1"); rcs = sorted(p.wait() for p in rps)

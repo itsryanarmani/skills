@@ -56,16 +56,26 @@ def lock(path):
     fcntl.flock(handle.fileno(), fcntl.LOCK_EX); return handle
 def release(handle): fcntl.flock(handle.fileno(), fcntl.LOCK_UN); handle.close()
 def touch_log(path): release(lock(path))
-def reserve(path, model, usd, cap, name):
+def test_env(name):
+    return os.environ.get(name) if os.environ.get("THEMO_TEST_MODE") == "1" else None
+def reserve_plan(path, items, cap, name):
     handle = lock(path)
     try:
         handle.seek(0); so_far = fold_text(handle.read())
-        if os.environ.get("THEMO_RACE_S"): time.sleep(float(os.environ["THEMO_RACE_S"]))  # tests open the race window
-        if so_far + usd > cap + 1e-9: die(f"refusing {name} at ${usd:.4f}; logged ${so_far:.4f} plus this call is over the ${cap:.2f} total cap")
-        rid = f"{os.getpid()}-{time.time_ns()}"
-        handle.seek(0, os.SEEK_END); handle.write(json.dumps({"id": rid, "model": model, "usd": round(usd, 4), "status": "reserved"}) + "\n"); handle.flush(); os.fsync(handle.fileno())
-        return rid
+        total = sum(usd for _model, usd in items)
+        if so_far + total > cap + 1e-9: die(f"refusing {name} at ${total:.4f}; logged ${so_far:.4f} plus this call is over the ${cap:.2f} total cap")
+        if test_env("THEMO_RACE_S"): time.sleep(float(test_env("THEMO_RACE_S")))  # tests open the race window between check and append
+        rids = []
+        handle.seek(0, os.SEEK_END)
+        for idx, (model, usd) in enumerate(items):
+            rid = f"{os.getpid()}-{time.time_ns()}-{idx}"
+            handle.write(json.dumps({"id": rid, "model": model, "usd": round(usd, 4), "status": "reserved"}) + "\n")
+            rids.append(rid)
+        handle.flush(); os.fsync(handle.fileno())
+        return rids
     finally: release(handle)
+def reserve(path, model, usd, cap, name):
+    return reserve_plan(path, [(model, usd)], cap, name)[0]
 def mark(path, rid, status):
     handle = lock(path)
     try: handle.write(json.dumps({"id": rid, "status": status}) + "\n"); handle.flush(); os.fsync(handle.fileno())
@@ -104,9 +114,9 @@ def poll_delays():  # start at 1s, back off to 5s, stop at 10 minutes
     while waited < 600 - 1e-9:
         step = min(delay, 5.0, 600 - waited); yield step; waited += step; delay = min(5.0, delay * 2)
 def pause(delay):
-    raw = os.environ.get("THEMO_POLL_S"); time.sleep(delay if raw is None else float(raw))  # tests set 0
-def submit_and_poll(base, key, path, payload, log_path, model, usd, cap):
-    rid = reserve(log_path, model, usd, cap, model)  # check and reserve under one lock, before the POST
+    raw = test_env("THEMO_POLL_S"); time.sleep(delay if raw is None else float(raw))  # tests set 0
+def submit_and_poll(base, key, path, payload, log_path, model, usd, cap, rid=None):
+    rid = rid or reserve(log_path, model, usd, cap, model)  # check and reserve under one lock, before the POST
     try:
         data = request(base + path, key, json.dumps(payload).encode(), "application/json", trap=True)
     except Sent as err:
@@ -261,9 +271,9 @@ def main():
     else:
         ratio = (len(text) / CPS) / span; hint = fit_hint(ratio, 0.5, 1.6)
         if hint: die(f"the text is {len(text)} characters on a {span:.2f}s span ({len(text) / span:.1f} chars/s, rate {ratio:.2f}). Use {hint}.")
-    so_far = fold(log_path)
-    if so_far + tts_usd + lip_usd > args.cap_usd + 1e-9: die(f"refusing the plan at ${tts_usd + lip_usd:.4f}; logged ${so_far:.4f} plus this plan is over the ${args.cap_usd:.2f} total cap")
-    touch_log(log_path)  # before any network call; a read-only log exits 2 here
+    plan_items = [(LIP_MODEL, lip_usd)] if args.reuse_speech else [(TTS_MODEL, tts_usd), (LIP_MODEL, lip_usd)]
+    plan_rids = reserve_plan(log_path, plan_items, args.cap_usd, "the plan")  # reserve full plan under one lock before any network call
+    tts_rid, lip_rid = (None, plan_rids[0]) if args.reuse_speech else (plan_rids[0], plan_rids[1])
     work = tempfile.mkdtemp(prefix="theregen-")
     try:
         span_v, voice_wav = os.path.join(work, "span.mp4"), os.path.join(work, "voice.wav")
@@ -276,7 +286,7 @@ def main():
             audio_url = submit_and_poll(base, key, TTS_PATH, {
                 "text": text, "voice_id": voice, "emotion": TO_MINIMAX[args.emotion],
                 "format": "wav", "channel": "1", "sample_rate": 44100, "english_normalization": False,
-            }, log_path, TTS_MODEL, tts_usd, args.cap_usd); download(audio_url, voice_wav)
+            }, log_path, TTS_MODEL, tts_usd, args.cap_usd, rid=tts_rid); download(audio_url, voice_wav)
         shutil.copy(voice_wav, kept)
         try:
             voice_s, fit = dur(voice_wav), dur(voice_wav) / span; hint = fit_hint(fit, 0.85, 1.15)
@@ -285,7 +295,7 @@ def main():
             ff("-ss", f"{max(0.0, start_s - 0.4):.3f}", "-t", "0.4", "-i", args.src, "-vn", "-ar", "48000", nb)
             fit_audio(voice_wav, fitted, span, nb)
             face_url = submit_and_poll(base, key, LIP_PATH, {"video": span_url, "audio": upload(base, key, fitted)},
-                                       log_path, LIP_MODEL, lip_usd, args.cap_usd)
+                                       log_path, LIP_MODEL, lip_usd, args.cap_usd, rid=lip_rid)
             face = os.path.join(work, "face.mp4"); download(face_url, face)
             splice(args.src, args.out, start_s, end_s, fitted, face, not args.no_label)
         except SystemExit:

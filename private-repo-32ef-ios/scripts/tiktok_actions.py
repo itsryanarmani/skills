@@ -5,9 +5,9 @@ usage: tiktok_actions.py launch|shot [path]|like|double-tap-like|save|share|comm
 Do not run while a farm run is active: a second WDA session kills the farm's session.
 Positions come from references/live-learnings.md. Comment, share, search tested. Like and save: see live-learnings.md.
 """
-import base64, json, random, subprocess, sys, time, urllib.request
+import base64, json, os, random, subprocess, sys, time, urllib.request
 
-UDID = "00008101-001144A82130001E"
+UDID = os.environ.get("PHONE_UDID", "")
 BUNDLE = "com.zhiliaoapp.musically"
 WDA = "http://127.0.0.1:8100"
 FARM = "http://127.0.0.1:3000"

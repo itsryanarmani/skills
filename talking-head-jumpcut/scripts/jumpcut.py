@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Punch in on talking-head jump cuts. One ffmpeg pass. Copy audio on a cut file; trim a longer source."""
-import argparse, hashlib, json, os, statistics, subprocess, sys, tempfile, urllib.request
+import argparse, hashlib, json, math, os, statistics, subprocess, sys, tempfile, urllib.request
 from fractions import Fraction
 MIN_SEG, EMPH_Z = 1.2, 1.22
 MODEL_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
@@ -80,7 +80,7 @@ def input_ranges(keep, report, in_dur, fps):
             acc += end - start
         return ranges, True, a0
     ranges = [(s + a0, e + a0) for s, e in keep]
-    if any(end > in_dur + 1.0 / float(fps) for _, end in ranges):
+    if (original > 0 and abs(original - in_dur) > 0.5) or any(end > in_dur + 1.0 / float(fps) for _, end in ranges):
         print("this report does not belong to this file", file=sys.stderr); raise SystemExit(2)
     return ranges, False, a0
 def needs_cut(ranges, in_dur, fps):
@@ -153,7 +153,11 @@ def find_face(src, spec, iw, ih, ranges):
             frame = cv2.imread(jpg)
             if frame is None: continue
             size = (frame.shape[1], frame.shape[0])
-            det = det or cv2.FaceDetectorYN.create(yunet_model(), "", size, 0.6)
+            try:
+                det = det or cv2.FaceDetectorYN.create(yunet_model(), "", size, 0.6)
+            except Exception as err:
+                print(f"yunet unavailable ({err}); falling back to centre crop", file=sys.stderr)
+                return iw / 2.0, ih / 3.0, "centre"
             det.setInputSize(size)
             _n, faces = det.detect(frame)
             if faces is not None and len(faces):
@@ -209,8 +213,8 @@ def main():
     args = parser.parse_args()
     if os.path.exists(args.out) and os.path.samefile(args.out, args.src):
         raise SystemExit("refusing to overwrite the source")
-    if args.zoom < 1:
-        print(f"zoom {args.zoom} is below 1", file=sys.stderr); raise SystemExit(2)
+    if not math.isfinite(args.zoom) or args.zoom < 1:
+        print(f"zoom {args.zoom} is invalid or below 1", file=sys.stderr); raise SystemExit(2)
     zoom = args.zoom
     if abs(zoom - 1.0) > 1e-3 and not 1.08 <= zoom <= 1.15:
         print(f"zoom {zoom} is outside 1.08-1.15; 1.12 is the usual punch", file=sys.stderr)

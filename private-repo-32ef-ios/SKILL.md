@@ -51,5 +51,4 @@ This skill is the WDA and Appium path. For the ESP32 USB mouse path, use `iphone
 - [Setup traps](references/setup-traps.md) — seven faults and their fixes.
 - [API](references/api.md) — registration flow, remote actions, task payload.
 - [Detection](references/detection.md) — what the platforms can see. Untested.
-- [More than one phone](references/multi-device.md) — hubs, ports, and an always-on Mac.
-- [Observed run](references/observed-run.md) — the first TikTok warmup and why it failed.
+- [Live learnings](references/live-learnings.md) - cropped screenshots, device launch, human-like swipes.

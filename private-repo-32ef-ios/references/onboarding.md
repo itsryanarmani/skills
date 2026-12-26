@@ -9,7 +9,7 @@ Each phone needs its own account, its own SIM or Wi-Fi, and its own local WDA po
 - [ ] Note the model, iOS version and screen size in points (Settings, General, About).
 - [ ] Charge the phone to 50 percent or more.
 - [ ] Use a data cable. A charge-only cable shows no device.
-- [ ] Use a powered USB hub or a direct Mac port. See [multi-device](multi-device.md).
+- [ ] Use a powered USB hub or a direct Mac port.
 
 ## B. Phone settings (by hand, once)
 

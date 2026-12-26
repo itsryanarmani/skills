@@ -115,7 +115,16 @@ def main():
     beats = json.load(open(a.beats)) if a.beats else {}
     targets = {**TARGETS, **beats.get("targets", {})}
     hold, tight = beats.get("hold", []), beats.get("tight", [])
-    hold_ids, tight_ids = set(beats.get("hold_ids", [])), set(beats.get("tight_ids", []))
+    def parse_ids(raw, label):
+        out = set()
+        for v in raw:
+            if isinstance(v, bool) or not isinstance(v, int):
+                print(f"pace: warning: {label} entry {v!r} is not an integer gap id; ignored", file=sys.stderr)
+            else:
+                out.add(v)
+        return out
+    hold_ids = parse_ids(beats.get("hold_ids", []), "hold_ids")
+    tight_ids = parse_ids(beats.get("tight_ids", []), "tight_ids")
     words = [w for s in json.load(open(a.words))["segments"] for w in s.get("words", [])]
     db = energy_db(a.src)
     found, floor, voice = pauses(db, words)
@@ -147,9 +156,19 @@ def main():
                      "kept": round(length - (cut[1] - cut[0]) if cut else length, 2),
                      "before": before, "after": after})
     cuts += [tuple(c) for c in beats.get("cut", [])]
+    valid_ids = {g["id"] for g in gaps}
+    for label, ids in (("hold_ids", hold_ids), ("tight_ids", tight_ids)):
+        for gid in sorted(ids - valid_ids):
+            print(f"pace: warning: {label} id {gid} matched no pause", file=sys.stderr)
+        for g in gaps:
+            if g["id"] in ids and g["class"] in ("lead", "tail"):
+                print(f"pace: warning: {label} id {g['id']} is in {g['class']} pause; ignored", file=sys.stderr)
     for x in hold + tight:  # a time that is in no pause is a typo: say so, do not drop it quietly
-        if not any(g["at"] - 0.3 <= float(x) <= g["at"] + g["len"] + 0.3 for g in gaps):
+        hits = [g for g in gaps if g["at"] - 0.3 <= float(x) <= g["at"] + g["len"] + 0.3]
+        if not hits:
             print(f"pace: warning: {x} s is not inside any pause; nothing held or tightened there", file=sys.stderr)
+        elif all(g["class"] in ("lead", "tail") for g in hits):
+            print(f"pace: warning: {x} s is inside a {hits[0]['class']} pause; ignored", file=sys.stderr)
 
     if a.table:
         with open(a.table, "w") as f:

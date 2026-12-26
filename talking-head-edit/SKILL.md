@@ -56,7 +56,7 @@ bash scripts/tidy.sh in.mov out.mp4 --gap 30 $(cat cuts.txt)              # --ga
 
 - **Speech is a run above floor + 20 dB that lasts 80 ms.** Everything between two
   speech runs is one pause. A breath (about +15 dB) or a click (one or two frames)
-  stays inside it and goes when the pause is cut. A sound under 0.25 s between two
+  stays inside it and goes when the pause is cut. A sound of 0.12 s or less between two (with no word end within 0.4 s)
   pauses with no word ending near it (a lip smack) joins them, or each side keeps its
   own beat: a 0.6 s hold was heard as 1.0 s.
 - **Cut edges sit in true silence** (40 ms each side under floor + 10 dB). An edge

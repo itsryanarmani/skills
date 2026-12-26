@@ -7,7 +7,7 @@ description: "Use when building a hackathon sign-up site: the pages it needs (ho
 
 Build a small site that turns interest into consented sign-ups. Keep the organizer view behind a login.
 
-This is step 7 in [hackathon-organizer](../hackathon-organizer/SKILL.md). Publish a simple interest page at T-8 weeks. Launch the full site at T-6 weeks.
+This is step 7 in [hackathon-organizer](../hackathon-organizer/SKILL.md). Publish a simple interest page at T-8 weeks; [hackathon-interest-page](../hackathon-interest-page/SKILL.md) builds it end to end. Launch the full site at T-6 weeks.
 
 ## When to use
 

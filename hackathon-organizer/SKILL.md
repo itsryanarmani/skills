@@ -47,7 +47,7 @@ Count weeks from the first event day (T). Adjust the dates, but keep the order.
 | T-11 | Write tiers and the deck. Build the tracker sheet. | Deck exported, tracker has the columns below |
 | T-10 to T-6 | Partner outreach in rounds of 20-40 forms. Follow up after 7 days. | Every row has a status |
 | T-10 to T-8 | Scout and hold a venue. | Written hold with date and capacity |
-| T-8 | Publish the interest page. Contact community partners. | Page live, first 5 groups contacted |
+| T-8 | Publish the interest page ([hackathon-interest-page](../hackathon-interest-page/SKILL.md)). Contact community partners. | Page live, first 5 groups contacted |
 | T-7 to T-5 | Recruit mentors and judges. Draft the rubric. | Named judges for each track |
 | T-6 | Launch the full website with tracks, prizes, partners. | Sign-up form records consent |
 | T-5 to T-1 | Participant marketing pushes at T-5, T-3, T-1. | Sign-ups reach target plus a no-show margin |
